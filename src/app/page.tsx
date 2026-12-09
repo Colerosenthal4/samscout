@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { db, dbConfigured } from "@/lib/db";
 
@@ -11,9 +12,15 @@ export default function Home() {
           Find federal bids you can actually win.
         </h1>
         <p className="mt-3 max-w-2xl text-lg text-zinc-600 dark:text-zinc-400">
-          Every night SamScout pulls new solicitations from SAM.gov. Soon an AI agent will rank them for
-          your business and draft the supplier quote request for you.
+          Every night SamScout pulls new solicitations from SAM.gov, and Claude ranks them for your business
+          with a plain-English reason for each one.
         </p>
+        <Link
+          href="/scout"
+          className="mt-6 inline-block rounded-lg bg-emerald-600 px-5 py-2.5 font-semibold text-white hover:bg-emerald-700"
+        >
+          Find my leads
+        </Link>
       </header>
 
       <section>

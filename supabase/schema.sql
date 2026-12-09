@@ -39,3 +39,31 @@ create table if not exists ingest_runs (
 -- The app only reads through the server with the service role key, so lock the tables down.
 alter table notices     enable row level security;
 alter table ingest_runs enable row level security;
+
+-- A business profile. The MVP uses one demo profile; login comes later.
+create table if not exists profiles (
+  id           bigserial primary key,
+  name         text,
+  description  text not null,
+  summary      text,
+  naics_codes  text[] default '{}',
+  keywords     text[] default '{}',
+  set_asides   text[] default '{}',
+  created_at   timestamptz default now()
+);
+
+-- Claude's verdict on one notice for one profile. Each pair is scored once.
+create table if not exists scores (
+  profile_id   bigint references profiles(id) on delete cascade,
+  notice_id    text references notices(notice_id) on delete cascade,
+  score        int not null,
+  reason       text,
+  red_flags    text[] default '{}',
+  scored_at    timestamptz default now(),
+  primary key (profile_id, notice_id)
+);
+
+create index if not exists scores_rank_idx on scores (profile_id, score desc);
+
+alter table profiles enable row level security;
+alter table scores   enable row level security;

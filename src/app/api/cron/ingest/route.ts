@@ -1,11 +1,12 @@
 import { db } from "@/lib/db";
 import { fetchOpportunities, SamBudgetExceeded, toNoticeRow } from "@/lib/sam";
+import { latestProfile, scoreProfile } from "@/lib/scout";
 
 // Nightly job: pull newly posted SAM.gov solicitations into our database.
 // Vercel Cron calls this with `Authorization: Bearer $CRON_SECRET`.
 // Manual backfill: GET /api/cron/ingest?days=7&maxCalls=6 with the same header.
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const DEFAULT_MAX_CALLS = 4; // leaves headroom under the ~10/day personal key limit
 const HARD_MAX_CALLS = 8;
@@ -45,7 +46,12 @@ export async function GET(request: Request) {
     }
 
     await finishRun(run?.id, { api_calls: calls, fetched: notices.length, saved });
-    return Response.json({ ok: true, days, apiCalls: calls, fetched: notices.length, saved, truncated });
+
+    // Score the new notices for the current profile so leads are ready in the morning.
+    const profile = process.env.ANTHROPIC_API_KEY ? await latestProfile() : null;
+    const scoring = profile ? await scoreProfile(profile) : null;
+
+    return Response.json({ ok: true, days, apiCalls: calls, fetched: notices.length, saved, truncated, scoring });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await finishRun(run?.id, { error: message });
