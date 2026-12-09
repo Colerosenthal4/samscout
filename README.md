@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SamScout
 
-## Getting Started
+**Find federal bids you can actually win.** SamScout is an AI agent for small suppliers. It pulls new
+solicitations from SAM.gov every night, ranks them for your business with Claude, and drafts the supplier
+quote request for the best ones.
 
-First, run the development server:
+Built by Cole Rosenthal, who runs 712 Federal Supply and built this tool for his own bidding first.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## How it works
+
+```
+SAM.gov API ──nightly──▶ Supabase (notices) ──filter──▶ Claude scoring ──▶ ranked feed
+                                                         │
+                                         top leads ──▶ agent: summary + quote draft
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. **Nightly ingest** (`/api/cron/ingest`, Vercel Cron): pulls newly posted solicitations (`o`) and combined
+   synopsis/solicitations (`k`) from the SAM.gov Opportunities API. A personal key gets ~10 calls a day, so
+   the job caps itself at 4 calls and users only ever read our database copy.
+2. **Filter with code** (cheap): NAICS, set-aside, deadline, notice type.
+3. **Score with Claude**: fit score and a one-line reason for each match.
+4. **Agent for finalists**: reads the full description and drafts the supplier quote request.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Next.js 16 on Vercel · Supabase Postgres · Claude API · SAM.gov Opportunities API
 
-## Learn More
+## Run it locally
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cp .env.example .env.local   # fill in the keys
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor.
+2. Pull a week of notices once:
+   `curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/ingest?days=7&maxCalls=6"`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Import the repo in Vercel, add the variables from `.env.example`, and deploy. `vercel.json` schedules the
+nightly ingest at 10:00 UTC.

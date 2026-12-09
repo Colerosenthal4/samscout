@@ -1,69 +1,105 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { db, dbConfigured } from "@/lib/db";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
+    <main className="mx-auto w-full max-w-5xl px-6 py-12">
+      <header className="mb-10">
+        <p className="text-sm font-semibold uppercase tracking-wide text-emerald-600">SamScout</p>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+          Find federal bids you can actually win.
+        </h1>
+        <p className="mt-3 max-w-2xl text-lg text-zinc-600 dark:text-zinc-400">
+          Every night SamScout pulls new solicitations from SAM.gov. Soon an AI agent will rank them for
+          your business and draft the supplier quote request for you.
+        </p>
+      </header>
+
+      <section>
+        <h2 className="mb-4 text-xl font-semibold text-zinc-900 dark:text-zinc-50">Latest solicitations</h2>
+        <Suspense fallback={<p className="text-zinc-500">Loading notices…</p>}>
+          <LatestNotices />
+        </Suspense>
+      </section>
+    </main>
+  );
+}
+
+type NoticeRow = {
+  notice_id: string;
+  title: string;
+  agency: string | null;
+  naics_code: string | null;
+  set_aside: string | null;
+  posted_date: string | null;
+  response_deadline: string | null;
+  ui_link: string | null;
+};
+
+async function LatestNotices() {
+  await connection(); // always read fresh data at request time
+
+  if (!dbConfigured()) {
+    return <Callout>Database not connected yet. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.</Callout>;
+  }
+
+  const { data, error } = await db()
+    .from("notices")
+    .select("notice_id,title,agency,naics_code,set_aside,posted_date,response_deadline,ui_link")
+    .order("posted_date", { ascending: false })
+    .limit(50);
+
+  if (error) return <Callout>Could not load notices: {error.message}</Callout>;
+  const notices = (data ?? []) as NoticeRow[];
+  if (notices.length === 0) {
+    return <Callout>No notices yet. The nightly SAM.gov pull hasn&apos;t run.</Callout>;
+  }
+
+  return (
+    <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+      {notices.map((n) => (
+        <li key={n.notice_id} className="p-4">
           <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+            href={n.ui_link ?? `https://sam.gov/opp/${n.notice_id}/view`}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noreferrer"
+            className="font-medium text-zinc-900 hover:underline dark:text-zinc-100"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
+            {n.title}
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+          <p className="mt-1 text-sm text-zinc-500">{shortAgency(n.agency)}</p>
+          <div className="mt-2 flex flex-wrap gap-2 text-xs">
+            {n.naics_code && <Tag>NAICS {n.naics_code}</Tag>}
+            {n.set_aside && <Tag>{n.set_aside}</Tag>}
+            {n.response_deadline && <Tag>Due {formatDate(n.response_deadline)}</Tag>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function shortAgency(path: string | null) {
+  if (!path) return "Unknown agency";
+  const parts = path.split(".");
+  return parts.slice(0, 2).join(" · ");
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+      {children}
+    </span>
+  );
+}
+
+function Callout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{children}</div>
   );
 }

@@ -1,0 +1,41 @@
+-- SamScout database schema. Run this once in the Supabase SQL editor.
+
+create table if not exists notices (
+  notice_id            text primary key,
+  title                text not null,
+  solicitation_number  text,
+  agency               text,
+  notice_type          text,
+  posted_date          date,
+  response_deadline    timestamptz,
+  naics_code           text,
+  psc_code             text,
+  set_aside            text,
+  set_aside_code       text,
+  place_state          text,
+  description_url      text,
+  ui_link              text,
+  active               boolean default true,
+  raw                  jsonb,
+  fetched_at           timestamptz default now()
+);
+
+create index if not exists notices_posted_idx   on notices (posted_date desc);
+create index if not exists notices_deadline_idx on notices (response_deadline);
+create index if not exists notices_naics_idx    on notices (naics_code);
+
+-- One row per nightly run, so the app can show "last updated" and we can watch the API budget.
+create table if not exists ingest_runs (
+  id           bigserial primary key,
+  started_at   timestamptz default now(),
+  posted_from  date,
+  posted_to    date,
+  api_calls    int default 0,
+  fetched      int default 0,
+  saved        int default 0,
+  error        text
+);
+
+-- The app only reads through the server with the service role key, so lock the tables down.
+alter table notices     enable row level security;
+alter table ingest_runs enable row level security;
