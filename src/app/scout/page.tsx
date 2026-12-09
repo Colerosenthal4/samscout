@@ -89,16 +89,17 @@ function LeadList({ leads }: { leads: RankedLead[] }) {
         <li key={l.notice_id} className="flex gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
           <ScoreBadge score={l.score} />
           <div className="min-w-0">
-            <a
-              href={l.notices.ui_link ?? `https://sam.gov/opp/${l.notice_id}/view`}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href={`/lead/${encodeURIComponent(l.notice_id)}`}
               className="font-medium text-zinc-900 hover:underline dark:text-zinc-100"
             >
               {l.notices.title}
-            </a>
+            </Link>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{l.reason}</p>
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
+              {l.status !== "new" && (
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800">{l.status}</span>
+              )}
               {l.notices.set_aside && <Tag>{l.notices.set_aside}</Tag>}
               {l.notices.response_deadline && <Tag>Due {formatDate(l.notices.response_deadline)}</Tag>}
               {l.red_flags.map((f) => (

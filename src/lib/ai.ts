@@ -116,3 +116,54 @@ export async function scoreNotices(
     .filter((s) => wanted.has(s.notice_id))
     .map((s) => ({ ...s, score: Math.max(0, Math.min(100, s.score)) }));
 }
+
+// ---------- 3. Lead brief: summary, what to buy, supplier quote request ----------
+
+const BriefSchema = z.object({
+  plain_summary: z.string().describe("2 to 4 sentences: what the government is buying, how much, where, and by when."),
+  line_items: z.array(
+    z.object({
+      item: z.string(),
+      quantity: z.string().describe("Quantity with unit, or 'not stated'."),
+      specs: z.string().describe("Part numbers, NSN, brand/'or equal', key specs. Short."),
+    }),
+  ),
+  key_dates: z.array(z.object({ label: z.string(), date: z.string() })),
+  requirements: z.array(z.string()).describe("Must-dos to submit a valid quote: registrations, forms, delivery terms, certifications."),
+  bid_recommendation: z.enum(["bid", "maybe", "pass"]),
+  bid_reasoning: z.string().describe("2 or 3 sentences on why, written for the business owner."),
+  supplier_email: z.object({
+    subject: z.string(),
+    body: z
+      .string()
+      .describe("A short email to a distributor or manufacturer asking for a price quote on these items, with quantities, specs, delivery location and the date the quote is needed by. Sign off as [Your name], [Company]."),
+  }),
+});
+export type LeadBrief = z.infer<typeof BriefSchema>;
+
+export async function writeBrief(input: {
+  businessDescription: string;
+  notice: Record<string, unknown>;
+  descriptionText: string | null;
+}): Promise<LeadBrief> {
+  const res = await claude().beta.messages.parse({
+    model: MODEL,
+    max_tokens: 16000,
+    ...FALLBACK(),
+    output_config: { effort: "medium", format: betaZodOutputFormat(BriefSchema) },
+    system:
+      "You are a federal contracting assistant for a small supplier. Read the solicitation and produce a brief the owner can act on in two minutes. " +
+      "Only state facts found in the solicitation; write 'not stated' when something is missing. Never invent part numbers, quantities or dates. " +
+      "The supplier email must not mention that the buyer is the federal government unless the business would need to (e.g. TAA compliance).",
+    messages: [
+      {
+        role: "user",
+        content:
+          `Business:\n${input.businessDescription}\n\nNotice metadata:\n${JSON.stringify(input.notice)}\n\n` +
+          `Full solicitation text:\n${input.descriptionText ?? "(not available — work from the metadata only and say so)"}`,
+      },
+    ],
+  });
+  if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error("Claude could not write a brief for this notice.");
+  return res.parsed_output;
+}

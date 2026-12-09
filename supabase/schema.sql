@@ -67,3 +67,20 @@ create index if not exists scores_rank_idx on scores (profile_id, score desc);
 
 alter table profiles enable row level security;
 alter table scores   enable row level security;
+
+-- Claude's write-up for one lead: plain-English summary, what to buy, and the supplier quote request draft.
+create table if not exists lead_briefs (
+  profile_id        bigint references profiles(id) on delete cascade,
+  notice_id         text references notices(notice_id) on delete cascade,
+  brief             jsonb not null,
+  created_at        timestamptz default now(),
+  primary key (profile_id, notice_id)
+);
+alter table lead_briefs enable row level security;
+
+-- Full solicitation text, fetched from SAM.gov only for leads someone opens (each fetch costs an API call).
+alter table notices add column if not exists description_text text;
+
+-- Where a lead sits in your pipeline.
+alter table scores add column if not exists status text not null default 'new'
+  check (status in ('new', 'quoting', 'submitted', 'won', 'lost', 'passed'));

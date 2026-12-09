@@ -117,3 +117,40 @@ export function toNoticeRow(o: SamOpportunity) {
     raw: o,
   };
 }
+
+/**
+ * Downloads the full description for one notice. Costs one API call, so callers cache the result.
+ * SAM.gov returns either JSON ({ description: "<html>" }) or plain text depending on the notice.
+ */
+export async function fetchDescription(descriptionUrl: string, apiKey: string): Promise<string | null> {
+  const url = new URL(descriptionUrl);
+  url.searchParams.set("api_key", apiKey);
+  const res = await fetch(url, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (res.status === 429) throw new SamBudgetExceeded("SAM.gov daily API limit reached. Try again tomorrow.");
+  if (!res.ok) throw new Error(`SAM.gov description returned HTTP ${res.status}`);
+  const body = await res.text();
+  let text = body;
+  try {
+    const parsed = JSON.parse(body) as { description?: string };
+    if (typeof parsed.description === "string") text = parsed.description;
+  } catch {
+    // plain text body
+  }
+  return htmlToText(text).slice(0, 60_000) || null;
+}
+
+function htmlToText(html: string): string {
+  return html
+    .replace(/<(br|\/p|\/div|\/li|\/h\d)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n\s*\n+/g, "\n\n")
+    .trim();
+}

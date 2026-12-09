@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { buildProfile, scoreNotices, type NoticeForScoring } from "@/lib/ai";
+import { buildProfile, scoreNotices, writeBrief, type LeadBrief, type NoticeForScoring } from "@/lib/ai";
+import { fetchDescription } from "@/lib/sam";
 
 const MAX_CANDIDATES = 150; // caps Claude cost per run
 const BATCH_SIZE = 25;
@@ -85,6 +86,7 @@ export type RankedLead = {
   score: number;
   reason: string | null;
   red_flags: string[];
+  status: string;
   notices: {
     title: string;
     agency: string | null;
@@ -98,11 +100,74 @@ export type RankedLead = {
 export async function rankedLeads(profileId: number, limit = 50): Promise<RankedLead[]> {
   const { data, error } = await db()
     .from("scores")
-    .select("notice_id,score,reason,red_flags,notices!inner(title,agency,naics_code,set_aside,response_deadline,ui_link)")
+    .select("notice_id,score,reason,red_flags,status,notices!inner(title,agency,naics_code,set_aside,response_deadline,ui_link)")
     .eq("profile_id", profileId)
     .gte("notices.response_deadline", new Date().toISOString())
     .order("score", { ascending: false })
     .limit(limit);
   if (error) throw new Error(`Loading leads failed: ${error.message}`);
   return (data ?? []) as unknown as RankedLead[];
+}
+
+export const PIPELINE_STATUSES = ["new", "quoting", "submitted", "won", "lost", "passed"] as const;
+export type PipelineStatus = (typeof PIPELINE_STATUSES)[number];
+
+export type LeadDetail = {
+  notice: {
+    notice_id: string;
+    title: string;
+    solicitation_number: string | null;
+    agency: string | null;
+    notice_type: string | null;
+    posted_date: string | null;
+    response_deadline: string | null;
+    naics_code: string | null;
+    psc_code: string | null;
+    set_aside: string | null;
+    place_state: string | null;
+    description_url: string | null;
+    description_text: string | null;
+    ui_link: string | null;
+  };
+  score: { score: number; reason: string | null; red_flags: string[]; status: PipelineStatus } | null;
+  brief: LeadBrief | null;
+};
+
+export async function getLead(profileId: number, noticeId: string): Promise<LeadDetail | null> {
+  const [{ data: notice }, { data: score }, { data: brief }] = await Promise.all([
+    db().from("notices").select("*").eq("notice_id", noticeId).maybeSingle(),
+    db().from("scores").select("score,reason,red_flags,status").eq("profile_id", profileId).eq("notice_id", noticeId).maybeSingle(),
+    db().from("lead_briefs").select("brief").eq("profile_id", profileId).eq("notice_id", noticeId).maybeSingle(),
+  ]);
+  if (!notice) return null;
+  return { notice, score, brief: (brief?.brief as LeadBrief) ?? null } as LeadDetail;
+}
+
+/** Fetches the full solicitation (once, cached) and asks Claude for the brief and supplier email. */
+export async function generateBrief(profile: Profile, noticeId: string): Promise<LeadBrief> {
+  const lead = await getLead(profile.id, noticeId);
+  if (!lead) throw new Error("Notice not found.");
+  const n = lead.notice;
+
+  let descriptionText = n.description_text;
+  const apiKey = process.env.SAM_API_KEY;
+  if (!descriptionText && n.description_url && apiKey) {
+    descriptionText = await fetchDescription(n.description_url, apiKey);
+    if (descriptionText) await db().from("notices").update({ description_text: descriptionText }).eq("notice_id", noticeId);
+  }
+
+  const { description_text: _omit, description_url: _url, ...meta } = n;
+  void _omit;
+  void _url;
+  const brief = await writeBrief({ businessDescription: profile.description, notice: meta, descriptionText });
+  const { error } = await db()
+    .from("lead_briefs")
+    .upsert({ profile_id: profile.id, notice_id: noticeId, brief }, { onConflict: "profile_id,notice_id" });
+  if (error) throw new Error(`Saving brief failed: ${error.message}`);
+  return brief;
+}
+
+export async function setStatus(profileId: number, noticeId: string, status: PipelineStatus) {
+  const { error } = await db().from("scores").update({ status }).eq("profile_id", profileId).eq("notice_id", noticeId);
+  if (error) throw new Error(`Updating status failed: ${error.message}`);
 }

@@ -34,8 +34,9 @@ npm run dev
 ```
 
 1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor.
-2. Pull a week of notices once:
-   `curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/ingest?days=7&maxCalls=6"`
+2. Pull a week of notices once: open `/admin`, enter your `CRON_SECRET`, and click **Pull now**.
+3. Open `/scout`, describe what you sell, and SamScout ranks the matches. Click a lead for Claude's brief and a
+   ready-to-send supplier quote request.
 
 ## Deploy
 
