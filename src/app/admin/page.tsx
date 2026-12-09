@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { manualPull } from "./actions";
+import { SubmitButton } from "@/components/submit-button";
 
 export const maxDuration = 300;
 
@@ -26,7 +27,7 @@ export default function AdminPage(props: PageProps<"/admin">) {
           Password (your CRON_SECRET)
           <input name="secret" type="password" required className="mt-1 w-full rounded-lg border border-zinc-300 p-2 dark:border-zinc-700 dark:bg-zinc-900" />
         </label>
-        <button className="w-full rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">Pull now</button>
+        <SubmitButton pendingText="Pulling from SAM.gov…" className="w-full rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">Pull now</SubmitButton>
       </form>
     </main>
   );

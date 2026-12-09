@@ -7,6 +7,7 @@ import { dbConfigured } from "@/lib/db";
 import type { LeadBrief } from "@/lib/ai";
 import { changeStatus, makeBrief } from "./actions";
 import { CopyButton } from "./copy-button";
+import { SubmitButton } from "@/components/submit-button";
 
 export const maxDuration = 120;
 
@@ -82,7 +83,7 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
                 </option>
               ))}
             </select>
-            <button className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700">Save</button>
+            <SubmitButton pendingText="Saving…" className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700">Save</SubmitButton>
           </form>
         </section>
       )}
@@ -94,9 +95,9 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Claude will read the full solicitation, list what to buy, and draft the email to your supplier.
           </p>
-          <button className="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
-            Write the brief
-          </button>
+          <div className="mt-4">
+            <SubmitButton pendingText="Reading the solicitation… (about 30 sec)">Write the brief</SubmitButton>
+          </div>
         </form>
       )}
     </article>

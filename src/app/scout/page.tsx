@@ -5,6 +5,7 @@ import { dbConfigured } from "@/lib/db";
 import { aiConfigured } from "@/lib/ai";
 import { latestProfile, rankedLeads, type RankedLead } from "@/lib/scout";
 import { rescore, saveProfileAndScout } from "./actions";
+import { SubmitButton } from "@/components/submit-button";
 
 // Scoring a fresh profile can take a minute.
 export const maxDuration = 300;
@@ -51,7 +52,7 @@ async function ScoutBody({ searchParams }: { searchParams: PageProps<"/scout">["
             ))}
           </div>
           <form action={rescore} className="mt-4">
-            <SubmitButton>Score new notices</SubmitButton>
+            <SubmitButton pendingText="Scoring new notices…">Score new notices</SubmitButton>
           </form>
         </section>
       )}
@@ -71,7 +72,7 @@ async function ScoutBody({ searchParams }: { searchParams: PageProps<"/scout">["
             placeholder="We're a small business in Pennsylvania that resells janitorial supplies, safety gloves and hand tools."
             className="w-full rounded-lg border border-zinc-300 p-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           />
-          <SubmitButton>Find my leads</SubmitButton>
+          <SubmitButton pendingText="Claude is ranking your leads… (1–2 min)">Find my leads</SubmitButton>
           <p className="text-xs text-zinc-500">Claude builds your search profile and scores matching notices. Takes about a minute.</p>
         </form>
       </section>
@@ -124,13 +125,6 @@ function ScoreBadge({ score }: { score: number }) {
   );
 }
 
-function SubmitButton({ children }: { children: React.ReactNode }) {
-  return (
-    <button type="submit" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
-      {children}
-    </button>
-  );
-}
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
