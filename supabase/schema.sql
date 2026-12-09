@@ -84,3 +84,11 @@ alter table notices add column if not exists description_text text;
 -- Where a lead sits in your pipeline.
 alter table scores add column if not exists status text not null default 'new'
   check (status in ('new', 'quoting', 'submitted', 'won', 'lost', 'passed'));
+
+-- Newer Supabase projects don't automatically grant table access to the API roles.
+-- The app's server uses the secret (service_role) key, so give that role full access.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
