@@ -21,16 +21,18 @@ Live: https://samscout-three.vercel.app · Deploys automatically from `main` on 
 - Pages: `/` landing · `/scout` ranked leads · `/lead/[id]` brief · `/admin` owner sign-in and manual pull ·
   `/api/cron/ingest` (Vercel Cron, 10:00 UTC, `Authorization: Bearer $CRON_SECRET`).
 - UI: hand-written shadcn-style components in `src/components/ui` (cva + tailwind-merge), lucide icons.
-  Theme tokens in `src/app/globals.css`: dark navy from 712's brand color `#073b6b`, gold accent `--brand`.
+  Theme tokens in `src/app/globals.css`: army green with 712's silver. Homepage styles: `src/app/home.css`.
 
 ## Rules that matter
 - SAM.gov personal API key allows ~10 calls/day. Never call api.sam.gov per user request; users read our DB.
   The nightly job caps itself at 4 calls; manual pull at 6. Attachment downloads (sam.gov, not api.sam.gov) don't count.
 - The public site is a read-only demo on one profile. Every mutating server action must check `isOwner()`.
+  One exception: `requestAccess` (`src/app/actions.ts`), which only adds rows to `access_requests`.
+- Visitors must not see 712's briefs, pipeline status or profile. `src/lib/visitor.ts` strips them; use it on any new page.
 - Never commit keys. Env vars (see `.env.example`): SAM_API_KEY, ANTHROPIC_API_KEY, SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY (the `sb_secret_` key), CRON_SECRET. Locally they live in `.env.local`, filled in by hand
   (they are Sensitive in Vercel, so `vercel env pull` returns them empty). Never ask the user to paste keys into chat.
-- Run `npm run lint` and `npm run build` before pushing; pushing to `main` deploys to production.
+- Run `npm run lint`, `npm test` and `npm run build` before pushing; pushing to `main` deploys to production.
 
 ## Status (Dec 11, 2026)
 Done: ingest, scoring, briefs with PDF reading, PASS/BID re-ranking, demo mode, redesign, 712 logo.

@@ -1,26 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Radar } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-5">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand text-brand-foreground">
-            <Radar className="h-4 w-4" />
-          </span>
+    <header className="sticky top-0 z-20 bg-dark text-white">
+      <div className="mx-auto flex h-[70px] w-full max-w-[1280px] items-center justify-between px-[22px] min-[901px]:px-10">
+        <Link href="/" className="font-stencil text-[27px] font-black">
           SamScout
         </Link>
-        <nav className="flex items-center gap-5 text-sm text-muted">
-          <Link href="/#how" className="hidden hover:text-foreground sm:inline">
+        <nav className="flex items-center gap-8 text-lg font-semibold">
+          <Link href="/#product" className="hidden underline-offset-4 hover:underline min-[901px]:inline">
+            Product
+          </Link>
+          <Link href="/#how" className="hidden underline-offset-4 hover:underline min-[901px]:inline">
             How it works
           </Link>
-          <a href="https://github.com/Colerosenthal4/samscout" target="_blank" rel="noreferrer" className="hidden hover:text-foreground sm:inline">
-            GitHub
-          </a>
-          <Link href="/scout" className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-brand-foreground hover:brightness-110">
+          <Link href="/#live" className="hidden underline-offset-4 hover:underline min-[901px]:inline">
             Live leads
+          </Link>
+          <Link href="/#access" className={buttonVariants({ className: "text-lg" })}>
+            Request access
           </Link>
         </nav>
       </div>
@@ -30,15 +30,27 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-border">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-        <a href="https://712federalsupply.com" target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:text-foreground">
-          <span className="rounded-md bg-white px-2 py-1">
-            <Image src="/712-logo.png" alt="712 Federal Supply" width={72} height={30} />
-          </span>
-          Built by Cole Rosenthal at 712 Federal Supply
+    <footer className="bg-dark text-[#dbe0d1]">
+      <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-start justify-between gap-x-10 gap-y-5 px-[22px] pt-9 pb-16 min-[901px]:px-10">
+        <a href="https://712federalsupply.com" target="_blank" rel="noreferrer" className="rounded bg-white px-3 py-2">
+          <Image src="/712-logo.png" alt="712 Federal Supply" width={82} height={34} />
         </a>
-        <p>Data from SAM.gov · AI by Claude · <Link href="/admin" className="hover:text-foreground">Owner</Link></p>
+        <div className="max-w-2xl space-y-2">
+          <p>
+            Contract data from SAM.gov. Not affiliated with the U.S. government.{" "}
+            <Link href="/admin" className="underline underline-offset-4">
+              Owner
+            </Link>
+          </p>
+          <details>
+            <summary className="cursor-pointer">Photo credits</summary>
+            <p className="mt-2">
+              Photos and video: U.S. Air Force, U.S. Army, U.S. Marine Corps and NASA, public domain, via Wikimedia
+              Commons. The appearance of U.S. Department of Defense (DoD) visual information does not imply or
+              constitute DoD endorsement.
+            </p>
+          </details>
+        </div>
       </div>
     </footer>
   );

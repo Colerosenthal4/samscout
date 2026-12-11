@@ -2,204 +2,235 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRight, FileSearch, MessageSquareText, Radar, ShieldAlert } from "lucide-react";
-import { db, dbConfigured } from "@/lib/db";
-import { latestProfile, rankedLeads } from "@/lib/scout";
-import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ScoreRing } from "@/components/score-ring";
-import { cn, daysUntil, shortAgency } from "@/lib/utils";
-
-const STEPS = [
-  {
-    icon: MessageSquareText,
-    title: "Tell it what you sell",
-    body: "Describe your business in plain English. Claude turns it into NAICS codes, product keywords and set-asides.",
-  },
-  {
-    icon: Radar,
-    title: "It scans SAM.gov every night",
-    body: "Every new federal solicitation is pulled in, filtered, and scored 0–100 by Claude with a one-line reason you can actually read.",
-  },
-  {
-    icon: FileSearch,
-    title: "It reads the fine print",
-    body: "Open a lead and Claude reads the solicitation PDFs: what to buy, delivery terms, red flags, a bid or pass call, and your supplier email.",
-  },
-];
+import { AccessForm } from "@/components/home/access-form";
+import { ProductDemo } from "@/components/home/product-demo";
+import { HeroVideo, TileVideo, VideoProvider } from "@/components/home/video";
+import { dbConfigured } from "@/lib/db";
+import { latestProfile, rankedLeads, type RankedLead } from "@/lib/scout";
+import { rankedForVisitor } from "@/lib/visitor";
+import { formatDate, shortAgency } from "@/lib/utils";
+import "./home.css";
 
 export default function Home() {
   return (
-    <main>
-      <section className="relative overflow-hidden">
-        <div className="bg-grid absolute inset-0" />
-        <div className="glow absolute inset-0" />
-        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pt-16 pb-20 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
-          <div>
-            <Badge tone="brand">AI agent for federal suppliers</Badge>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-balance sm:text-6xl">
-              Find federal bids you can <span className="text-brand">actually win.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted text-pretty">
-              The government posts thousands of solicitations a week. SamScout finds the few worth quoting, reads the
-              paperwork, and drafts the email to your supplier.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/scout" className={buttonVariants({ size: "lg" })}>
-                See live leads <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href="#how" className={buttonVariants({ variant: "secondary", size: "lg" })}>
-                How it works
+    <main className="home">
+      <VideoProvider>
+        <div className="hero">
+          <HeroVideo />
+          <div className="wrap hg">
+            <div>
+              <h1>Find government contracts your business can win</h1>
+              <p>
+                SamScout is AI software for government contractors. It searches SAM.gov every night, ranks the contracts
+                that fit what you sell, and reads the fine print before you bid.
+              </p>
+              <div className="cta">
+                <a className="btn" href="#access">
+                  Request access
+                </a>
+                <a className="btn alt" href="#live">
+                  See live leads
+                </a>
+              </div>
+            </div>
+            <div className="lead">
+              <div className="h">
+                <div>
+                  <b>Shipping and Storage Container</b>
+                  <small>Defense Logistics Agency, 200 units</small>
+                </div>
+                <div className="st num">85</div>
+              </div>
+              <div className="ln">
+                <span>Set-aside</span>100% small business
+              </div>
+              <div className="ln">
+                <span>Due</span>January 7, 2027
+              </div>
+              <div className="ln bad">
+                <span>Drawings</span>Export-controlled, 6 to 10 weeks
+              </div>
+              <div className="ln bad">
+                <span>Testing</span>First Article Test required
+              </div>
+              <div className="ln bad">
+                <span>Security</span>CMMC Level 2 required
+              </div>
+              <div className="no">
+                <b>NO-GO</b>Three dealbreakers found before you spent a minute quoting it.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section>
+          <div className="wrap prob">
+            <div>
+              <h2>Spend your day quoting, not searching</h2>
+              <p>
+                Thousands of solicitations hit SAM.gov. Finding the few you can win, then reading every page, can eat
+                your whole day.
+              </p>
+              <div className="vs">
+                <div>
+                  <span>On your own</span>
+                  <span>With SamScout</span>
+                </div>
+                <div>
+                  <span>Scroll through SAM.gov</span>
+                  <span>Ranked leads every morning</span>
+                </div>
+                <div>
+                  <span>Read every PDF</span>
+                  <span>A plain-English summary</span>
+                </div>
+                <div>
+                  <span>Find dealbreakers late</span>
+                  <span>Go or no-go up front</span>
+                </div>
+              </div>
+            </div>
+            <div className="im">
+              <Image
+                src="/media/warehouse.jpg"
+                alt="Long rows of parts shelving in a military supply warehouse"
+                width={1280}
+                height={853}
+                sizes="(max-width: 900px) 100vw, 600px"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="prod" id="product">
+          <div className="wrap">
+            <div className="hd">
+              <h2>Your next bid, already sorted</h2>
+              <p>Every lead comes with a score and the reason behind it. Click one to take a look.</p>
+            </div>
+            <ProductDemo />
+            <div className="tri">
+              <div>
+                <h3>Ranked leads</h3>
+                <p>Contracts scored from 0 to 100 for your products, your size and your set-asides.</p>
+              </div>
+              <div>
+                <h3>Go or no-go</h3>
+                <p>The requirements, deadlines and dealbreakers, pulled from the full solicitation.</p>
+              </div>
+              <div>
+                <h3>Supplier emails</h3>
+                <p>A quote request with the part numbers and specs, ready for you to send.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="who">
+          <div className="wrap">
+            <h2>Built for the companies that supply the mission</h2>
+            <div className="wh">
+              <div className="tile">
+                <TileVideo src="/media/shop.mp4" poster="/media/shop.jpg" />
+                <div>
+                  <h3>Machine shops</h3>
+                  <p>Parts, hardware and fabricated metal</p>
+                </div>
+              </div>
+              <div className="tile">
+                <Image src="/media/loader.jpg" alt="Cargo handler lifting a container at sunset" fill sizes="(max-width: 900px) 100vw, 400px" />
+                <div>
+                  <h3>Equipment suppliers</h3>
+                  <p>Containers, batteries and tools</p>
+                </div>
+              </div>
+              <div className="tile">
+                <Image src="/media/pallets.jpg" alt="Pallets of cargo loaded inside a C-17" fill sizes="(max-width: 900px) 100vw, 400px" />
+                <div>
+                  <h3>Distributors</h3>
+                  <p>Maintenance supplies and everyday stock</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="how" id="how">
+          <div className="wrap">
+            <h2>How it works</h2>
+            <div className="tri">
+              <div>
+                <h3>Tell it what you sell</h3>
+                <p>Describe your business in plain English. SamScout works out the NAICS codes and keywords.</p>
+              </div>
+              <div>
+                <h3>It searches every night</h3>
+                <p>New solicitations are pulled from SAM.gov and ranked for your business.</p>
+              </div>
+              <div>
+                <h3>You decide what to bid</h3>
+                <p>Read the summary, check the go or no-go call, and send the quote request.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="live" id="live">
+          <Image src="/media/tank.jpg" alt="" fill sizes="100vw" />
+          <div className="wrap">
+            <div className="row">
+              <div>
+                <h2>Live leads</h2>
+                <p>Real contracts SamScout found for 712 Federal Supply.</p>
+              </div>
+              <Link className="btn" href="/scout">
+                See all live leads
               </Link>
             </div>
-            <Suspense fallback={<div className="mt-10 h-14" />}>
-              <Stats />
+            <Suspense fallback={null}>
+              <LiveLeads />
             </Suspense>
           </div>
-          <Suspense fallback={<Card className="h-80 animate-pulse" />}>
-            <LivePreview />
-          </Suspense>
-        </div>
-      </section>
+        </section>
 
-      <section id="how" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-16">
-        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">How it works</h2>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <Card key={s.title} className="p-6">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy text-brand">
-                  <s.icon className="h-5 w-5" />
-                </span>
-                <span className="font-mono text-xs text-muted">0{i + 1}</span>
-              </div>
-              <h3 className="mt-4 font-semibold">{s.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl px-5 py-8">
-        <Card className="grid gap-8 overflow-hidden p-8 md:grid-cols-[auto_1fr] md:items-center">
-          <div className="flex items-center gap-4">
-            <ScoreRing score={85} size={72} />
-            <ArrowRight className="h-5 w-5 text-muted" />
-            <div className="flex h-[72px] items-center">
-              <Badge tone="bad" className="px-3 py-1 text-sm">
-                <ShieldAlert className="h-4 w-4" /> PASS
-              </Badge>
+        <section className="end" id="access">
+          <Image src="/media/plane.jpg" alt="" fill sizes="100vw" />
+          <div className="wrap endg">
+            <div>
+              <h2>Put SamScout to work for your business</h2>
+              <p className="l">
+                We&apos;re supporting the people who serve by helping American suppliers get them what they need.
+              </p>
             </div>
+            <AccessForm />
           </div>
-          <div>
-            <h3 className="text-lg font-semibold">It knows when to say no.</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              A DLA container contract scored 85 on fit. Then SamScout read the full solicitation PDF: build-to-print,
-              export-controlled drawings that take 6–10 weeks to access, First Article Testing and CMMC Level 2. Verdict:
-              pass, with the reasons, in about a minute instead of a long read.
-            </p>
-          </div>
-        </Card>
-      </section>
-
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1fr_320px]">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-bold tracking-tight">Why I built it</h2>
-          <p className="mt-4 leading-relaxed text-muted">
-            I run 712 Federal Supply, a small business that bids on federal supply contracts. Finding bids worth quoting
-            used to take me hours a day of scrolling SAM.gov and reading solicitations. SamScout does that first pass for
-            me, so I spend my time quoting instead of searching.
-          </p>
-          <p className="mt-4 text-sm text-muted">
-            Next.js · Supabase · SAM.gov API · Claude —{" "}
-            <a href="https://github.com/Colerosenthal4/samscout" className="text-brand hover:underline" target="_blank" rel="noreferrer">
-              source on GitHub
-            </a>
-          </p>
-        </div>
-        <a
-          href="https://712federalsupply.com"
-          target="_blank"
-          rel="noreferrer"
-          className="flex flex-col items-center gap-3 rounded-xl bg-white p-8 transition-transform hover:-translate-y-0.5"
-        >
-          <Image src="/712-logo.png" alt="712 Federal Supply" width={240} height={99} />
-          <span className="text-xs font-medium tracking-wide text-[#073b6b]">Reliable Supply. Exact Requirements.</span>
-        </a>
-      </section>
+        </section>
+      </VideoProvider>
     </main>
   );
 }
 
-async function Stats() {
+/** The top four leads. Shows nothing if the database is off, empty or down, so the page still works. */
+async function LiveLeads() {
   await connection();
-  if (!dbConfigured()) return null;
-  const [{ count }, { data: runs }, profile] = await Promise.all([
-    db().from("notices").select("notice_id", { count: "exact", head: true }),
-    db().from("ingest_runs").select("started_at").is("error", null).order("started_at", { ascending: false }).limit(1),
-    latestProfile(),
-  ]);
-  const { count: hot } = profile
-    ? await db().from("scores").select("notice_id", { count: "exact", head: true }).eq("profile_id", profile.id).gte("score", 70)
-    : { count: 0 };
-  const last = runs?.[0]?.started_at as string | undefined;
-  const items = [
-    { value: (count ?? 0).toLocaleString(), label: "solicitations scanned" },
-    { value: String(hot ?? 0), label: "strong matches" },
-    { value: last ? new Date(last).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "—", label: "last scan" },
-  ];
+  let leads: RankedLead[] = [];
+  try {
+    const profile = dbConfigured() ? await latestProfile() : null;
+    if (profile) leads = rankedForVisitor(await rankedLeads(profile.id, 4));
+  } catch (err) {
+    console.error("Homepage leads failed:", err);
+  }
+  if (leads.length === 0) return null;
   return (
-    <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-4">
-      {items.map((i) => (
-        <div key={i.label}>
-          <dt className="text-xs uppercase tracking-wide text-muted">{i.label}</dt>
-          <dd className="mt-1 text-2xl font-bold tabular-nums">{i.value}</dd>
-        </div>
+    <div className="tb">
+      {leads.map((l) => (
+        <Link key={l.notice_id} href={`/lead/${encodeURIComponent(l.notice_id)}`}>
+          <span className="st">{l.score}</span>
+          <strong>{l.notices.title}</strong>
+          <span>{shortAgency(l.notices.agency)}</span>
+          <span>{l.notices.response_deadline && `Due ${formatDate(l.notices.response_deadline)}`}</span>
+        </Link>
       ))}
-    </dl>
-  );
-}
-
-async function LivePreview() {
-  await connection();
-  const profile = dbConfigured() ? await latestProfile() : null;
-  const leads = profile ? (await rankedLeads(profile.id, 4)) : [];
-  return (
-    <Card className="relative p-1 shadow-2xl shadow-black/40">
-      <div className="flex items-center justify-between rounded-t-lg border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-good opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-good" />
-          </span>
-          Live leads
-        </div>
-        <span className="text-xs text-muted">ranked by Claude</span>
-      </div>
-      {leads.length === 0 ? (
-        <p className="p-6 text-sm text-muted">Leads appear here after the first scan.</p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {leads.map((l) => (
-            <li key={l.notice_id}>
-              <Link href={`/lead/${encodeURIComponent(l.notice_id)}`} className="flex gap-4 p-4 hover:bg-surface-2">
-                <ScoreRing score={l.score} size={44} />
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{l.notices.title}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted">{shortAgency(l.notices.agency)}</p>
-                  {l.notices.response_deadline && (
-                    <p className="mt-1 text-xs text-muted">Due in {daysUntil(l.notices.response_deadline)} days</p>
-                  )}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link href="/scout" className={cn("flex items-center justify-center gap-1 border-t border-border py-3 text-sm text-brand hover:underline")}>
-        See all leads <ArrowRight className="h-3.5 w-3.5" />
-      </Link>
-    </Card>
+    </div>
   );
 }

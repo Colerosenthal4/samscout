@@ -1,11 +1,11 @@
 import { cva, type VariantProps } from "class-variance-authority";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-70",
+  "inline-flex items-center justify-center gap-2 rounded-[3px] text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-70",
   {
     variants: {
       variant: {
-        primary: "bg-brand text-brand-foreground hover:brightness-110",
+        primary: "bg-army text-foreground hover:bg-[#cdd6ba]",
         secondary: "border border-border bg-surface-2 text-foreground hover:bg-border/60",
         ghost: "text-muted hover:text-foreground",
       },

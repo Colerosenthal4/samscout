@@ -92,3 +92,16 @@ grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on sequences to service_role;
+
+-- People who asked for access on the homepage. Safe to run on its own.
+create table if not exists access_requests (
+  id          bigserial primary key,
+  name        text not null,
+  email       text not null unique,
+  company     text not null,
+  sells       text not null,
+  created_at  timestamptz not null default now()
+);
+alter table access_requests enable row level security;
+grant all on access_requests to service_role;
+grant usage, select on sequence access_requests_id_seq to service_role;

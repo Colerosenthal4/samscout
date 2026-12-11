@@ -1,18 +1,20 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { db, dbConfigured } from "@/lib/db";
+import { formatDate } from "@/lib/utils";
 import { isOwner } from "@/lib/auth";
 import { manualPull, ownerSignIn, ownerSignOut } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 
 export const maxDuration = 300;
 
-const input = "mt-1 w-full rounded-lg border border-border bg-background p-2 focus:outline-2 focus:outline-brand";
+const input = "mt-1 w-full rounded border border-border bg-background p-2 focus:outline-2 focus:outline-brand";
 const primary = "w-full";
 
 export default function AdminPage(props: PageProps<"/admin">) {
   return (
-    <main className="mx-auto w-full max-w-md px-6 py-12">
-      <h1 className="text-2xl font-bold tracking-tight">Owner tools</h1>
+    <main className="mx-auto w-full max-w-3xl px-[22px] pt-12 pb-24">
+      <h1 className="text-5xl">Owner tools</h1>
       <Suspense fallback={null}>
         <Body searchParams={props.searchParams} />
       </Suspense>
@@ -28,15 +30,15 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin">["searc
   return (
     <>
       {typeof msg === "string" && (
-        <div className="mt-4 rounded-lg border border-border bg-surface p-3 text-sm">{msg}</div>
+        <div className="mt-4 rounded border border-border bg-surface p-3 text-base">{msg}</div>
       )}
 
       {!owner ? (
-        <form action={ownerSignIn} className="mt-6 space-y-3">
-          <p className="text-sm text-muted">
-            Visitors see a read-only demo. Sign in to edit the profile, write briefs, update leads and pull contracts.
+        <form action={ownerSignIn} className="mt-6 max-w-md space-y-3">
+          <p className="text-base text-muted">
+            Sign in to edit the profile, write briefs, update leads and pull contracts.
           </p>
-          <label className="block text-sm">
+          <label className="block text-base">
             Password (your CRON_SECRET)
             <input name="secret" type="password" required className={input} />
           </label>
@@ -46,12 +48,13 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin">["searc
         </form>
       ) : (
         <>
-          <form action={manualPull} className="mt-6 space-y-3">
-            <h2 className="font-semibold">Pull contracts now</h2>
-            <p className="text-sm text-muted">
+          <AccessRequests />
+          <form action={manualPull} className="mt-10 max-w-md space-y-3">
+            <h2 className="text-2xl">Pull contracts now</h2>
+            <p className="text-base text-muted">
               Runs the nightly SAM.gov pull on demand. Each run uses up to 6 of your ~10 daily SAM.gov API calls.
             </p>
-            <label className="block text-sm">
+            <label className="block text-base">
               Days back
               <input name="days" type="number" defaultValue={7} min={1} max={30} className={input} />
             </label>
@@ -67,5 +70,40 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin">["searc
         </>
       )}
     </>
+  );
+}
+
+async function AccessRequests() {
+  const { data, error } = dbConfigured()
+    ? await db().from("access_requests").select("*").order("created_at", { ascending: false }).limit(200)
+    : { data: [], error: null };
+  return (
+    <section className="mt-8">
+      <h2 className="text-2xl">Access requests</h2>
+      {error ? (
+        <p className="mt-2 text-bad">
+          Couldn&apos;t load requests. Run the access_requests section of supabase/schema.sql in Supabase.
+        </p>
+      ) : !data?.length ? (
+        <p className="mt-2 text-muted">No requests yet.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border border-y border-border">
+          {data.map((r) => (
+            <li key={r.id} className="py-4">
+              <p className="font-semibold">
+                {r.name}, {r.company}
+              </p>
+              <p>
+                <a href={`mailto:${encodeURIComponent(r.email)}`} className="underline underline-offset-4">
+                  {r.email}
+                </a>{" "}
+                <span className="text-muted">on {formatDate(r.created_at)}</span>
+              </p>
+              <p className="mt-1 break-words text-muted">{r.sells}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
