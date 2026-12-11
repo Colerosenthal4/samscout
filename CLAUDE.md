@@ -28,7 +28,8 @@ Live: https://samscout-three.vercel.app · Deploys automatically from `main` on 
   The nightly job caps itself at 4 calls; manual pull at 6. Attachment downloads (sam.gov, not api.sam.gov) don't count.
 - The public site is a read-only demo on one profile. Every mutating server action must check `isOwner()`.
 - Never commit keys. Env vars (see `.env.example`): SAM_API_KEY, ANTHROPIC_API_KEY, SUPABASE_URL,
-  SUPABASE_SERVICE_ROLE_KEY (the `sb_secret_` key), CRON_SECRET. Get them locally with `vercel env pull .env.local`.
+  SUPABASE_SERVICE_ROLE_KEY (the `sb_secret_` key), CRON_SECRET. Locally they live in `.env.local`, filled in by hand
+  (they are Sensitive in Vercel, so `vercel env pull` returns them empty). Never ask the user to paste keys into chat.
 - Run `npm run lint` and `npm run build` before pushing; pushing to `main` deploys to production.
 
 ## Status (Dec 11, 2026)
