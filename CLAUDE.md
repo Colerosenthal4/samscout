@@ -1,0 +1,39 @@
+# SamScout — notes for Claude Code
+
+@AGENTS.md
+
+## What this is
+SamScout is an AI agent for small federal suppliers, built by Cole Rosenthal (712 Federal Supply) as a
+LinkedIn portfolio project. It pulls new SAM.gov solicitations nightly, ranks them for one business with
+Claude, and writes a lead brief (reads the solicitation PDFs, bid/maybe/pass call, supplier quote email).
+
+Live: https://samscout-three.vercel.app · Deploys automatically from `main` on Vercel.
+
+## Stack and layout
+- Next.js 16 App Router (Cache Components on: wrap request-time reads in `<Suspense>` and call `connection()`),
+  Tailwind v4, TypeScript. Read `node_modules/next/dist/docs/` before using unfamiliar Next APIs.
+- Supabase Postgres, accessed only server-side with the secret key (`src/lib/db.ts`). Schema: `supabase/schema.sql`
+  (run by hand in the Supabase SQL editor; new projects need the `grant ... to service_role` lines at the bottom).
+- Claude via `@anthropic-ai/sdk` (`src/lib/ai.ts`): `claude-opus-5-5`, structured outputs with Zod, server-side
+  refusal fallbacks. Override the model with `CLAUDE_MODEL`.
+- `src/lib/sam.ts` SAM.gov client · `src/lib/ingest.ts` nightly pull + scoring · `src/lib/scout.ts` profiles,
+  scoring, briefs, pipeline status · `src/lib/auth.ts` owner cookie.
+- Pages: `/` landing · `/scout` ranked leads · `/lead/[id]` brief · `/admin` owner sign-in and manual pull ·
+  `/api/cron/ingest` (Vercel Cron, 10:00 UTC, `Authorization: Bearer $CRON_SECRET`).
+- UI: hand-written shadcn-style components in `src/components/ui` (cva + tailwind-merge), lucide icons.
+  Theme tokens in `src/app/globals.css`: dark navy from 712's brand color `#073b6b`, gold accent `--brand`.
+
+## Rules that matter
+- SAM.gov personal API key allows ~10 calls/day. Never call api.sam.gov per user request; users read our DB.
+  The nightly job caps itself at 4 calls; manual pull at 6. Attachment downloads (sam.gov, not api.sam.gov) don't count.
+- The public site is a read-only demo on one profile. Every mutating server action must check `isOwner()`.
+- Never commit keys. Env vars (see `.env.example`): SAM_API_KEY, ANTHROPIC_API_KEY, SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY (the `sb_secret_` key), CRON_SECRET. Get them locally with `vercel env pull .env.local`.
+- Run `npm run lint` and `npm run build` before pushing; pushing to `main` deploys to production.
+
+## Status (Dec 11, 2026)
+Done: ingest, scoring, briefs with PDF reading, PASS/BID re-ranking, demo mode, redesign, 712 logo.
+Next: subtle animations (Motion: hero "2,000 → 40 → 4" funnel, scroll fade-ups, score rings filling, respect
+prefers-reduced-motion), custom domain scout.712federalsupply.com (Squarespace DNS CNAME → Vercel), write briefs
+for top leads, demo video, make repo public on launch day, one LinkedIn launch post (Mon Dec 14).
+Later ideas: DLA DIBBS feed (check DLA terms first), per-user accounts, email digest, USAspending price history.
