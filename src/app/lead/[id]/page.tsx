@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getLead, latestProfile, PIPELINE_STATUSES } from "@/lib/scout";
 import { dbConfigured } from "@/lib/db";
+import { isOwner } from "@/lib/auth";
 import type { LeadBrief } from "@/lib/ai";
 import { changeStatus, makeBrief } from "./actions";
 import { CopyButton } from "./copy-button";
@@ -34,7 +35,7 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
   if (!dbConfigured()) notFound();
   const profile = await latestProfile();
   if (!profile) notFound();
-  const lead = await getLead(profile.id, noticeId);
+  const [lead, owner] = await Promise.all([getLead(profile.id, noticeId), isOwner()]);
   if (!lead) notFound();
   const { notice: n, score, brief } = lead;
 
@@ -72,6 +73,7 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
             <p className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">{score.score}</p>
           </div>
           <p className="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">{score.reason}</p>
+          {owner && (
           <form action={changeStatus.bind(null, n.notice_id)} className="flex items-center gap-2">
             <select
               name="status"
@@ -86,12 +88,14 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
             </select>
             <SubmitButton pendingText="Saving…" className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700">Save</SubmitButton>
           </form>
+          )}
         </section>
       )}
 
       {brief ? (
         <>
           <Brief brief={brief} />
+          {owner && (
           <form action={makeBrief.bind(null, n.notice_id)} className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
             <SubmitButton
               pendingText="Rereading the solicitation…"
@@ -100,7 +104,12 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
               Rewrite the brief
             </SubmitButton>
           </form>
+          )}
         </>
+      ) : !owner ? (
+        <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700">
+          No brief has been written for this lead yet.
+        </p>
       ) : (
         <form action={makeBrief.bind(null, n.notice_id)} className="rounded-lg border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700">
           <p className="text-sm text-zinc-600 dark:text-zinc-400">

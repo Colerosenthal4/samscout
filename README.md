@@ -21,6 +21,12 @@ SAM.gov API ──nightly──▶ Supabase (notices) ──filter──▶ Clau
 3. **Score with Claude**: fit score and a one-line reason for each match.
 4. **Agent for finalists**: reads the full description and drafts the supplier quote request.
 
+## Demo mode
+
+The public site is a read-only demo running on one business profile. The owner signs in at `/admin` with
+`CRON_SECRET` to edit the profile, write briefs, update lead status and pull contracts, so visitors can't
+overwrite the profile or spend the Claude credit.
+
 ## Stack
 
 Next.js 16 on Vercel · Supabase Postgres · Claude API · SAM.gov Opportunities API
@@ -34,7 +40,7 @@ npm run dev
 ```
 
 1. Create a Supabase project and run `supabase/schema.sql` in its SQL editor.
-2. Pull a week of notices once: open `/admin`, enter your `CRON_SECRET`, and click **Pull now**.
+2. Sign in at `/admin` with your `CRON_SECRET`, then click **Pull now** to load a week of notices.
 3. Open `/scout`, describe what you sell, and SamScout ranks the matches. Click a lead for Claude's brief and a
    ready-to-send supplier quote request.
 

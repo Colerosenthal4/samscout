@@ -35,7 +35,7 @@ export default function Home() {
             href="/scout"
             className="rounded-lg bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-700"
           >
-            Find my leads
+            See live leads
           </Link>
           <Suspense fallback={null}>
             <Stats />

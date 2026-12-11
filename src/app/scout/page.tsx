@@ -6,6 +6,7 @@ import { aiConfigured } from "@/lib/ai";
 import { latestProfile, rankedLeads, type RankedLead } from "@/lib/scout";
 import { rescore, saveProfileAndScout } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
+import { isOwner } from "@/lib/auth";
 
 // Scoring a fresh profile can take a minute.
 export const maxDuration = 300;
@@ -32,12 +33,19 @@ async function ScoutBody({ searchParams }: { searchParams: PageProps<"/scout">["
     return <Callout>Setup needed: set the Supabase and Anthropic keys (see .env.example).</Callout>;
   }
 
-  const profile = await latestProfile();
+  const [profile, owner] = await Promise.all([latestProfile(), isOwner()]);
   const leads = profile ? await rankedLeads(profile.id) : [];
 
   return (
     <div className="mt-6 space-y-8">
       {typeof error === "string" && <Callout>{error}</Callout>}
+
+      {!owner && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          <strong>Live demo.</strong> These are real federal solicitations from SAM.gov, ranked by Claude for 712 Federal
+          Supply. Click any lead to see the brief.
+        </div>
+      )}
 
       {profile && (
         <section className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
@@ -51,14 +59,17 @@ async function ScoutBody({ searchParams }: { searchParams: PageProps<"/scout">["
               <Tag key={k}>{k}</Tag>
             ))}
           </div>
-          <form action={rescore} className="mt-4">
-            <SubmitButton pendingText="Scoring new notices…">Score new notices</SubmitButton>
-          </form>
+          {owner && (
+            <form action={rescore} className="mt-4">
+              <SubmitButton pendingText="Scoring new notices…">Score new notices</SubmitButton>
+            </form>
+          )}
         </section>
       )}
 
       {profile && <LeadList leads={leads} />}
 
+      {(owner || !profile) && (
       <section>
         <h2 className="mb-2 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
           {profile ? "Change what you sell" : "Tell SamScout what you sell"}
@@ -76,6 +87,7 @@ async function ScoutBody({ searchParams }: { searchParams: PageProps<"/scout">["
           <p className="text-xs text-zinc-500">Claude builds your search profile and scores matching notices. Takes about a minute.</p>
         </form>
       </section>
+      )}
     </div>
   );
 }
