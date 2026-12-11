@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowRight, FileSearch, MessageSquareText, Radar, ShieldAlert } from "lucide-react";
@@ -102,7 +103,7 @@ export default function Home() {
         </Card>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-5 py-16">
+      <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1fr_320px]">
         <div className="max-w-2xl">
           <h2 className="text-2xl font-bold tracking-tight">Why I built it</h2>
           <p className="mt-4 leading-relaxed text-muted">
@@ -117,6 +118,15 @@ export default function Home() {
             </a>
           </p>
         </div>
+        <a
+          href="https://712federalsupply.com"
+          target="_blank"
+          rel="noreferrer"
+          className="flex flex-col items-center gap-3 rounded-xl bg-white p-8 transition-transform hover:-translate-y-0.5"
+        >
+          <Image src="/712-logo.png" alt="712 Federal Supply" width={240} height={99} />
+          <span className="text-xs font-medium tracking-wide text-[#073b6b]">Reliable Supply. Exact Requirements.</span>
+        </a>
       </section>
     </main>
   );

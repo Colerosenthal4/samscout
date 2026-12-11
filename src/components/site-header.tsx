@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Radar } from "lucide-react";
 
@@ -30,8 +31,13 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-border">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-muted sm:flex-row sm:justify-between">
-        <p>Built by Cole Rosenthal · 712 Federal Supply</p>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+        <a href="https://712federalsupply.com" target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:text-foreground">
+          <span className="rounded-md bg-white px-2 py-1">
+            <Image src="/712-logo.png" alt="712 Federal Supply" width={72} height={30} />
+          </span>
+          Built by Cole Rosenthal at 712 Federal Supply
+        </a>
         <p>Data from SAM.gov · AI by Claude · <Link href="/admin" className="hover:text-foreground">Owner</Link></p>
       </div>
     </footer>
