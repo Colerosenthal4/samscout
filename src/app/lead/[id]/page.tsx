@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { ArrowLeft, Building2, CalendarClock, CheckCircle2, ExternalLink, FileText, Mail, MapPin, ShieldAlert, HelpCircle } from "lucide-react";
 import { getLead, latestProfile, PIPELINE_STATUSES } from "@/lib/scout";
 import { dbConfigured } from "@/lib/db";
 import { isOwner } from "@/lib/auth";
@@ -9,17 +10,21 @@ import type { LeadBrief } from "@/lib/ai";
 import { changeStatus, makeBrief } from "./actions";
 import { CopyButton } from "./copy-button";
 import { SubmitButton } from "@/components/submit-button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ScoreRing } from "@/components/score-ring";
+import { formatDate, shortAgency } from "@/lib/utils";
 
 // Downloading attachments and reading them with Claude can take a minute or two.
 export const maxDuration = 300;
 
 export default function LeadPage(props: PageProps<"/lead/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-4xl px-6 py-12">
-      <Link href="/scout" className="text-sm font-semibold text-emerald-600 hover:underline">
-        ← All leads
+    <main className="mx-auto w-full max-w-5xl px-5 py-10">
+      <Link href="/scout" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+        <ArrowLeft className="h-4 w-4" /> All leads
       </Link>
-      <Suspense fallback={<p className="mt-6 text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="mt-8 text-muted">Loading…</p>}>
         <LeadBody {...props} />
       </Suspense>
     </main>
@@ -40,177 +45,185 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
   const { notice: n, score, brief } = lead;
 
   return (
-    <article className="mt-4 space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">{n.title}</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          {n.agency?.split(".").slice(0, 3).join(" · ")} {n.solicitation_number && `· ${n.solicitation_number}`}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          {n.naics_code && <Tag>NAICS {n.naics_code}</Tag>}
-          {n.set_aside && <Tag>{n.set_aside}</Tag>}
-          {n.response_deadline && <Tag>Due {fmt(n.response_deadline)}</Tag>}
-          {n.place_state && <Tag>{n.place_state}</Tag>}
-        </div>
-        <a
-          href={n.ui_link ?? `https://sam.gov/opp/${n.notice_id}/view`}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 inline-block text-sm text-emerald-700 hover:underline"
-        >
-          Open on SAM.gov ↗
-        </a>
-      </header>
-
-      {typeof error === "string" && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>
-      )}
-
-      {score && (
-        <section className="flex flex-wrap items-center gap-6 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-          <div>
-            <p className="text-sm text-zinc-500">Fit score</p>
-            <p className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">{score.score}</p>
+    <article className="mt-6 space-y-6">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-start">
+        {score && <ScoreRing score={score.score} size={72} />}
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{n.title}</h1>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
+            <Building2 className="h-4 w-4" /> {shortAgency(n.agency, 3)}
+            {n.solicitation_number && <span className="font-mono text-xs">· {n.solicitation_number}</span>}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {n.response_deadline && (
+              <Badge>
+                <CalendarClock className="h-3 w-3" /> Due {formatDate(n.response_deadline)}
+              </Badge>
+            )}
+            {n.set_aside && <Badge>{n.set_aside}</Badge>}
+            {n.naics_code && <Badge>NAICS {n.naics_code}</Badge>}
+            <a href={n.ui_link ?? `https://sam.gov/opp/${n.notice_id}/view`} target="_blank" rel="noreferrer">
+              <Badge tone="brand">
+                SAM.gov <ExternalLink className="h-3 w-3" />
+              </Badge>
+            </a>
           </div>
-          <p className="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">{score.reason}</p>
-          {owner && (
+        </div>
+        {owner && score && (
           <form action={changeStatus.bind(null, n.notice_id)} className="flex items-center gap-2">
             <select
               name="status"
               defaultValue={score.status}
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="h-8 rounded-lg border border-border bg-surface-2 px-2 text-sm capitalize"
             >
               {PIPELINE_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s[0].toUpperCase() + s.slice(1)}
+                <option key={s} value={s} className="capitalize">
+                  {s}
                 </option>
               ))}
             </select>
-            <SubmitButton pendingText="Saving…" className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700">Save</SubmitButton>
+            <SubmitButton variant="secondary" size="sm" pendingText="Saving…">
+              Save
+            </SubmitButton>
           </form>
-          )}
-        </section>
+        )}
+      </header>
+
+      {typeof error === "string" && (
+        <div className="rounded-lg border border-warn/30 bg-warn/10 p-4 text-sm text-warn">{error}</div>
+      )}
+
+      {score?.reason && !brief && (
+        <Card className="p-5 text-sm leading-relaxed text-muted">
+          <span className="font-semibold text-foreground">Why it matched: </span>
+          {score.reason}
+        </Card>
       )}
 
       {brief ? (
         <>
           <Brief brief={brief} />
           {owner && (
-          <form action={makeBrief.bind(null, n.notice_id)} className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
-            <SubmitButton
-              pendingText="Rereading the solicitation…"
-              className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700"
-            >
-              Rewrite the brief
-            </SubmitButton>
-          </form>
+            <form action={makeBrief.bind(null, n.notice_id)}>
+              <SubmitButton variant="secondary" size="sm" pendingText="Rereading the solicitation…">
+                Rewrite the brief
+              </SubmitButton>
+            </form>
           )}
         </>
-      ) : !owner ? (
-        <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700">
-          No brief has been written for this lead yet.
-        </p>
-      ) : (
-        <form action={makeBrief.bind(null, n.notice_id)} className="rounded-lg border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Claude will read the notice and its PDF attachments, list what to buy, and draft the email to your supplier.
+      ) : owner ? (
+        <Card className="border-dashed p-8 text-center">
+          <FileText className="mx-auto h-8 w-8 text-brand" />
+          <p className="mx-auto mt-3 max-w-md text-sm text-muted">
+            Claude will read the notice and its PDF attachments, list what to buy, make a bid or pass call, and draft the
+            email to your supplier.
           </p>
-          <div className="mt-4">
-            <SubmitButton pendingText="Reading the solicitation and attachments… (up to 2 min)">Write the brief</SubmitButton>
-          </div>
-        </form>
+          <form action={makeBrief.bind(null, n.notice_id)} className="mt-5">
+            <SubmitButton pendingText="Reading the solicitation… (up to 2 min)">Write the brief</SubmitButton>
+          </form>
+        </Card>
+      ) : (
+        <Card className="border-dashed p-8 text-center text-sm text-muted">No brief has been written for this lead yet.</Card>
       )}
     </article>
   );
 }
 
+const VERDICT = {
+  bid: { tone: "good" as const, label: "BID", icon: CheckCircle2 },
+  maybe: { tone: "warn" as const, label: "MAYBE", icon: HelpCircle },
+  pass: { tone: "bad" as const, label: "PASS", icon: ShieldAlert },
+};
+
 function Brief({ brief }: { brief: LeadBrief }) {
-  const verdict = { bid: "bg-emerald-600", maybe: "bg-amber-500", pass: "bg-zinc-500" }[brief.bid_recommendation];
+  const v = VERDICT[brief.bid_recommendation];
   return (
-    <div className="space-y-8">
-      <section>
-        <H2>Summary</H2>
-        <p className="text-zinc-700 dark:text-zinc-300">{brief.plain_summary}</p>
-        <p className="mt-2 text-xs text-zinc-500">
-          {brief.files_read?.length
-            ? `Read ${brief.files_read.length} attachment${brief.files_read.length > 1 ? "s" : ""}: ${brief.files_read.join(", ")}`
-            : "Based on the notice text only; no attachments were read."}
-        </p>
-        <p className="mt-3 flex items-start gap-2 text-sm">
-          <span className={`rounded-full px-2 py-0.5 font-semibold uppercase text-white ${verdict}`}>{brief.bid_recommendation}</span>
-          <span className="text-zinc-700 dark:text-zinc-300">{brief.bid_reasoning}</span>
-        </p>
-      </section>
+    <div className="space-y-6">
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border bg-surface-2 px-5 py-3">
+          <Badge tone={v.tone} className="px-2.5 py-1 text-sm font-bold">
+            <v.icon className="h-4 w-4" /> {v.label}
+          </Badge>
+          <span className="text-xs text-muted">
+            {brief.files_read?.length
+              ? `Claude read ${brief.files_read.length} attachment${brief.files_read.length > 1 ? "s" : ""}: ${brief.files_read.join(", ")}`
+              : "Based on the notice text only"}
+          </span>
+        </div>
+        <div className="space-y-4 p-5">
+          <p className="leading-relaxed">{brief.plain_summary}</p>
+          <p className="text-sm leading-relaxed text-muted">{brief.bid_reasoning}</p>
+        </div>
+      </Card>
 
       {brief.line_items.length > 0 && (
-        <section>
+        <Card className="p-5">
           <H2>What to buy</H2>
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead className="text-zinc-500">
-              <tr>
-                <th className="py-1 pr-4 font-medium">Item</th>
-                <th className="py-1 pr-4 font-medium">Qty</th>
-                <th className="py-1 font-medium">Specs</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-              {brief.line_items.map((li, i) => (
-                <tr key={i}>
-                  <td className="py-2 pr-4 text-zinc-900 dark:text-zinc-100">{li.item}</td>
-                  <td className="py-2 pr-4">{li.quantity}</td>
-                  <td className="py-2 text-zinc-600 dark:text-zinc-400">{li.specs}</td>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="py-2 pr-4 font-medium">Item</th>
+                  <th className="py-2 pr-4 font-medium">Qty</th>
+                  <th className="py-2 font-medium">Specs</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {brief.line_items.map((li, i) => (
+                  <tr key={i} className="align-top">
+                    <td className="py-3 pr-4 font-medium">{li.item}</td>
+                    <td className="py-3 pr-4 whitespace-nowrap tabular-nums">{li.quantity}</td>
+                    <td className="py-3 text-muted">{li.specs}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </section>
+        </Card>
       )}
 
-      <div className="grid gap-8 sm:grid-cols-2">
-        <section>
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="p-5">
           <H2>Key dates</H2>
-          <ul className="space-y-1 text-sm">
+          <dl className="mt-3 space-y-2 text-sm">
             {brief.key_dates.map((d, i) => (
-              <li key={i}>
-                <span className="text-zinc-500">{d.label}:</span> {d.date}
+              <div key={i} className="flex justify-between gap-4">
+                <dt className="text-muted">{d.label}</dt>
+                <dd className="text-right font-medium">{d.date}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+        <Card className="p-5">
+          <H2>To submit a valid quote</H2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {brief.requirements.map((r, i) => (
+              <li key={i} className="flex gap-2">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                <span className="text-muted">{r}</span>
               </li>
             ))}
           </ul>
-        </section>
-        <section>
-          <H2>To submit a valid quote</H2>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {brief.requirements.map((r, i) => (
-              <li key={i}>{r}</li>
-            ))}
-          </ul>
-        </section>
+        </Card>
       </div>
 
-      <section>
-        <div className="flex items-center justify-between">
-          <H2>Email to your supplier</H2>
+      <Card className="p-5">
+        <div className="flex items-center justify-between gap-4">
+          <H2>
+            <Mail className="mr-2 inline h-4 w-4 text-brand" />
+            Email to your supplier
+          </H2>
           <CopyButton text={`Subject: ${brief.supplier_email.subject}\n\n${brief.supplier_email.body}`} />
         </div>
-        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mt-3 rounded-lg border border-border bg-background p-4 text-sm">
           <p className="font-medium">Subject: {brief.supplier_email.subject}</p>
-          <p className="mt-3 whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">{brief.supplier_email.body}</p>
+          <p className="mt-3 whitespace-pre-wrap leading-relaxed text-muted">{brief.supplier_email.body}</p>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }
 
 function H2({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-2 text-lg font-semibold text-zinc-900 dark:text-zinc-50">{children}</h2>;
-}
-
-function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{children}</span>;
-}
-
-function fmt(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return <h2 className="font-semibold">{children}</h2>;
 }

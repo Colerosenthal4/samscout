@@ -1,25 +1,30 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { Loader2 } from "lucide-react";
+import { buttonVariants, type ButtonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /** Submit button that shows a working message and blocks double clicks while a server action runs. */
 export function SubmitButton({
   children,
   pendingText = "Working…",
-  className = "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700",
+  variant,
+  size,
+  className,
 }: {
   children: React.ReactNode;
   pendingText?: string;
   className?: string;
-}) {
+} & ButtonVariants) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} aria-busy={pending} className={`${className} disabled:cursor-wait disabled:opacity-70`}>
+    <button type="submit" disabled={pending} aria-busy={pending} className={cn(buttonVariants({ variant, size }), className)}>
       {pending ? (
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        <>
+          <Loader2 className="h-4 w-4 animate-spin" />
           {pendingText}
-        </span>
+        </>
       ) : (
         children
       )}
