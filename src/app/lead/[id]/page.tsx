@@ -9,7 +9,8 @@ import { changeStatus, makeBrief } from "./actions";
 import { CopyButton } from "./copy-button";
 import { SubmitButton } from "@/components/submit-button";
 
-export const maxDuration = 120;
+// Downloading attachments and reading them with Claude can take a minute or two.
+export const maxDuration = 300;
 
 export default function LeadPage(props: PageProps<"/lead/[id]">) {
   return (
@@ -89,14 +90,24 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
       )}
 
       {brief ? (
-        <Brief brief={brief} />
+        <>
+          <Brief brief={brief} />
+          <form action={makeBrief.bind(null, n.notice_id)} className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
+            <SubmitButton
+              pendingText="Rereading the solicitation…"
+              className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700"
+            >
+              Rewrite the brief
+            </SubmitButton>
+          </form>
+        </>
       ) : (
         <form action={makeBrief.bind(null, n.notice_id)} className="rounded-lg border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700">
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Claude will read the full solicitation, list what to buy, and draft the email to your supplier.
+            Claude will read the notice and its PDF attachments, list what to buy, and draft the email to your supplier.
           </p>
           <div className="mt-4">
-            <SubmitButton pendingText="Reading the solicitation… (about 30 sec)">Write the brief</SubmitButton>
+            <SubmitButton pendingText="Reading the solicitation and attachments… (up to 2 min)">Write the brief</SubmitButton>
           </div>
         </form>
       )}
@@ -111,6 +122,11 @@ function Brief({ brief }: { brief: LeadBrief }) {
       <section>
         <H2>Summary</H2>
         <p className="text-zinc-700 dark:text-zinc-300">{brief.plain_summary}</p>
+        <p className="mt-2 text-xs text-zinc-500">
+          {brief.files_read?.length
+            ? `Read ${brief.files_read.length} attachment${brief.files_read.length > 1 ? "s" : ""}: ${brief.files_read.join(", ")}`
+            : "Based on the notice text only; no attachments were read."}
+        </p>
         <p className="mt-3 flex items-start gap-2 text-sm">
           <span className={`rounded-full px-2 py-0.5 font-semibold uppercase text-white ${verdict}`}>{brief.bid_recommendation}</span>
           <span className="text-zinc-700 dark:text-zinc-300">{brief.bid_reasoning}</span>

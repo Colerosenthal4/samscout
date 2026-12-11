@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { buildProfile, scoreNotices, writeBrief, type LeadBrief, type NoticeForScoring } from "@/lib/ai";
-import { fetchDescription } from "@/lib/sam";
+import { fetchDescription, fetchPdfAttachments } from "@/lib/sam";
 
 const MAX_CANDIDATES = 150; // caps Claude cost per run
 const BATCH_SIZE = 25;
@@ -156,10 +156,24 @@ export async function generateBrief(profile: Profile, noticeId: string): Promise
     if (descriptionText) await db().from("notices").update({ description_text: descriptionText }).eq("notice_id", noticeId);
   }
 
-  const { description_text: _omit, description_url: _url, ...meta } = n;
+  // Solicitation PDFs: where delivery terms and approved-source / drawing restrictions actually live.
+  const raw = (n as { raw?: { resourceLinks?: unknown } | null }).raw;
+  const links = Array.isArray(raw?.resourceLinks) ? (raw.resourceLinks as unknown[]) : [];
+  const { pdfs, skipped } = await fetchPdfAttachments(links.filter((l): l is string => typeof l === "string"));
+
+  // Send Claude the clean fields only, not the raw SAM.gov record.
+  const { description_text: _omit, description_url: _url, raw: _raw, ...meta } = n as typeof n & { raw?: unknown };
   void _omit;
   void _url;
-  const brief = await writeBrief({ businessDescription: profile.description, notice: meta, descriptionText });
+  void _raw;
+  const brief = await writeBrief({
+    businessDescription: profile.description,
+    notice: meta,
+    descriptionText,
+    pdfs,
+    skippedFiles: skipped,
+  });
+  brief.files_read = pdfs.map((f) => f.name);
   const { error } = await db()
     .from("lead_briefs")
     .upsert({ profile_id: profile.id, notice_id: noticeId, brief }, { onConflict: "profile_id,notice_id" });

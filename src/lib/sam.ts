@@ -154,3 +154,47 @@ function htmlToText(html: string): string {
     .replace(/\n\s*\n+/g, "\n\n")
     .trim();
 }
+
+export type Attachment = { name: string; base64: string; bytes: number };
+
+const MAX_ATTACHMENTS = 4;
+const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
+
+/**
+ * Downloads a notice's PDF attachments (the solicitation, SF-18/1449, drawings list…).
+ * These links are on sam.gov, not the rate-limited api.sam.gov, so they don't use the daily API budget.
+ * Non-PDF files are skipped and returned by name so the brief can mention them.
+ */
+export async function fetchPdfAttachments(links: string[]): Promise<{ pdfs: Attachment[]; skipped: string[] }> {
+  const pdfs: Attachment[] = [];
+  const skipped: string[] = [];
+  let total = 0;
+  for (const link of links.slice(0, 10)) {
+    if (pdfs.length >= MAX_ATTACHMENTS) break;
+    try {
+      const res = await fetch(link, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(20_000) });
+      if (!res.ok) continue;
+      const name = fileName(res, link);
+      const buf = Buffer.from(await res.arrayBuffer());
+      const isPdf = buf.subarray(0, 5).toString("latin1") === "%PDF-";
+      if (!isPdf || buf.length > MAX_ATTACHMENT_BYTES || total + buf.length > MAX_TOTAL_BYTES) {
+        skipped.push(name);
+        continue;
+      }
+      total += buf.length;
+      pdfs.push({ name, base64: buf.toString("base64"), bytes: buf.length });
+    } catch {
+      // A slow or broken attachment shouldn't sink the whole brief.
+    }
+  }
+  return { pdfs, skipped };
+}
+
+function fileName(res: Response, link: string): string {
+  const cd = res.headers.get("content-disposition") ?? "";
+  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(cd);
+  if (m) return decodeURIComponent(m[1]);
+  const path = new URL(res.url || link).pathname.split("/").filter(Boolean);
+  return path.at(-1) === "download" ? (path.at(-2) ?? "attachment") : (path.at(-1) ?? "attachment");
+}

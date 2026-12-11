@@ -139,13 +139,25 @@ const BriefSchema = z.object({
       .describe("A short email to a distributor or manufacturer asking for a price quote on these items, with quantities, specs, delivery location and the date the quote is needed by. Sign off as [Your name], [Company]."),
   }),
 });
-export type LeadBrief = z.infer<typeof BriefSchema>;
+/** files_read is filled in by our code (not Claude) with the attachment names that were actually read. */
+export type LeadBrief = z.infer<typeof BriefSchema> & { files_read?: string[] };
 
 export async function writeBrief(input: {
   businessDescription: string;
   notice: Record<string, unknown>;
   descriptionText: string | null;
+  pdfs?: { name: string; base64: string }[];
+  skippedFiles?: string[];
 }): Promise<LeadBrief> {
+  const pdfs = input.pdfs ?? [];
+  const attachmentNote = pdfs.length
+    ? `The ${pdfs.length} attached PDF(s) are the solicitation files. Read them closely: they usually hold the delivery location, ` +
+      "required delivery date, packaging/marking, inspection terms, and any approved-source, drawing or technical-data restrictions. " +
+      "Prefer what the PDFs say over the notice text when they differ."
+    : "No attachments could be read, so work from the notice text and say that the attachments should be checked.";
+  const skipped = input.skippedFiles?.length
+    ? `\nOther attachments that could not be read (mention if they matter): ${input.skippedFiles.join(", ")}`
+    : "";
   const res = await claude().beta.messages.parse({
     model: MODEL,
     max_tokens: 16000,
@@ -158,9 +170,19 @@ export async function writeBrief(input: {
     messages: [
       {
         role: "user",
-        content:
-          `Business:\n${input.businessDescription}\n\nNotice metadata:\n${JSON.stringify(input.notice)}\n\n` +
-          `Full solicitation text:\n${input.descriptionText ?? "(not available — work from the metadata only and say so)"}`,
+        content: [
+          ...pdfs.map((f) => ({
+            type: "document" as const,
+            title: f.name,
+            source: { type: "base64" as const, media_type: "application/pdf" as const, data: f.base64 },
+          })),
+          {
+            type: "text" as const,
+            text:
+              `Business:\n${input.businessDescription}\n\nNotice metadata:\n${JSON.stringify(input.notice)}\n\n` +
+              `Notice text:\n${input.descriptionText ?? "(not available)"}\n\n${attachmentNote}${skipped}`,
+          },
+        ],
       },
     ],
   });
