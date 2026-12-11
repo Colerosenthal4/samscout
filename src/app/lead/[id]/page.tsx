@@ -136,7 +136,8 @@ function Brief({ brief }: { brief: LeadBrief }) {
       {brief.line_items.length > 0 && (
         <section>
           <H2>What to buy</H2>
-          <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] text-left text-sm">
             <thead className="text-zinc-500">
               <tr>
                 <th className="py-1 pr-4 font-medium">Item</th>
@@ -154,6 +155,7 @@ function Brief({ brief }: { brief: LeadBrief }) {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
       )}
 

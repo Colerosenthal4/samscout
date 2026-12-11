@@ -174,6 +174,20 @@ export async function generateBrief(profile: Profile, noticeId: string): Promise
     skippedFiles: skipped,
   });
   brief.files_read = pdfs.map((f) => f.name);
+
+  // Let the deeper read move the lead in the ranking: a PASS sinks, a BID rises.
+  if (lead.score) {
+    const cap = { bid: 100, maybe: 60, pass: 25 }[brief.bid_recommendation];
+    const floor = { bid: 70, maybe: 0, pass: 0 }[brief.bid_recommendation];
+    const newScore = Math.max(floor, Math.min(cap, lead.score.score));
+    if (newScore !== lead.score.score) {
+      await db()
+        .from("scores")
+        .update({ score: newScore, reason: `After reading the solicitation: ${brief.bid_reasoning}`.slice(0, 400) })
+        .eq("profile_id", profile.id)
+        .eq("notice_id", noticeId);
+    }
+  }
   const { error } = await db()
     .from("lead_briefs")
     .upsert({ profile_id: profile.id, notice_id: noticeId, brief }, { onConflict: "profile_id,notice_id" });
