@@ -105,3 +105,18 @@ create table if not exists access_requests (
 alter table access_requests enable row level security;
 grant all on access_requests to service_role;
 grant usage, select on sequence access_requests_id_seq to service_role;
+
+-- Visitors' "Try it" runs: their description, the profile Claude built and the top leads. Safe to run on its own.
+-- visitor is an HMAC of their IP (never the raw IP), used only for the daily per-visitor cap.
+create table if not exists trials (
+  id           uuid primary key default gen_random_uuid(),
+  visitor      text not null,
+  description  text not null,
+  status       text not null default 'running' check (status in ('running', 'done', 'failed')),
+  profile      jsonb,
+  results      jsonb,
+  created_at   timestamptz not null default now()
+);
+create index if not exists trials_created_at on trials (created_at);
+alter table trials enable row level security;
+grant all on trials to service_role;

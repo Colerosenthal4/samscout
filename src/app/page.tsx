@@ -25,9 +25,9 @@ export default function Home() {
                 that fit what you sell, and reads the fine print before you bid.
               </p>
               <div className="cta">
-                <a className="btn" href="#access">
-                  Request access
-                </a>
+                <Link className="btn" href="/try">
+                  Try it with your business
+                </Link>
                 <a className="btn alt" href="#live">
                   See live leads
                 </a>
