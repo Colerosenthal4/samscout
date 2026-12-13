@@ -34,11 +34,14 @@ export async function latestProfile(): Promise<Profile | null> {
   return (data?.[0] as Profile) ?? null;
 }
 
-/**
- * Step 1 (code): cut thousands of notices down to the ones that mention the profile's NAICS codes or keywords
- * and still have time to respond. Step 2 (Claude): score what is left, in parallel batches.
- */
-export async function scoreProfile(profile: Profile): Promise<{ candidates: number; scored: number }> {
+type ProfileFilter = Pick<Profile, "naics_codes" | "keywords">;
+
+/** Notices that mention the profile's NAICS codes or keywords and still have time to respond. Code only, no Claude. */
+export async function findCandidates(
+  profile: ProfileFilter,
+  limit: number,
+  exclude: Set<string> = new Set(),
+): Promise<NoticeForScoring[]> {
   const cutoff = new Date(Date.now() + MIN_DAYS_TO_RESPOND * 86_400_000).toISOString();
   const keywordFilters = profile.keywords
     .map((k) => k.replace(/[^a-zA-Z0-9 \-]/g, "").trim())
@@ -46,10 +49,7 @@ export async function scoreProfile(profile: Profile): Promise<{ candidates: numb
     .map((k) => `title.ilike.%${k}%`);
   const naics = profile.naics_codes.filter((c) => /^\d{2,6}$/.test(c));
   const orFilter = [...(naics.length ? [`naics_code.in.(${naics.join(",")})`] : []), ...keywordFilters].join(",");
-  if (!orFilter) return { candidates: 0, scored: 0 };
-
-  const { data: already } = await db().from("scores").select("notice_id").eq("profile_id", profile.id);
-  const done = new Set((already ?? []).map((r) => r.notice_id as string));
+  if (!orFilter) return [];
 
   const { data, error } = await db()
     .from("notices")
@@ -57,13 +57,23 @@ export async function scoreProfile(profile: Profile): Promise<{ candidates: numb
     .or(orFilter)
     .gte("response_deadline", cutoff)
     .order("posted_date", { ascending: false })
-    .limit(MAX_CANDIDATES + done.size);
+    .limit(limit + exclude.size);
   if (error) throw new Error(`Loading candidates failed: ${error.message}`);
 
-  const candidates = ((data ?? []) as NoticeForScoring[])
-    .filter((n) => !done.has(n.notice_id))
-    .slice(0, MAX_CANDIDATES)
+  return ((data ?? []) as NoticeForScoring[])
+    .filter((n) => !exclude.has(n.notice_id))
+    .slice(0, limit)
     .map((n) => ({ ...n, agency: n.agency?.split(".").slice(0, 3).join(" / ") ?? null }));
+}
+
+/**
+ * Step 1 (code): cut thousands of notices down to the ones that mention the profile's NAICS codes or keywords
+ * and still have time to respond. Step 2 (Claude): score what is left, in parallel batches.
+ */
+export async function scoreProfile(profile: Profile): Promise<{ candidates: number; scored: number }> {
+  const { data: already } = await db().from("scores").select("notice_id").eq("profile_id", profile.id);
+  const done = new Set((already ?? []).map((r) => r.notice_id as string));
+  const candidates = await findCandidates(profile, MAX_CANDIDATES, done);
 
   const batches: NoticeForScoring[][] = [];
   for (let i = 0; i < candidates.length; i += BATCH_SIZE) batches.push(candidates.slice(i, i + BATCH_SIZE));

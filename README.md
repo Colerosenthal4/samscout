@@ -4,6 +4,8 @@
 solicitations from SAM.gov every night, ranks them for your business with Claude, and drafts the supplier
 quote request for the best ones.
 
+**Live:** https://scout.712federalsupply.com (try it with your own business at `/try`)
+
 Built by Cole Rosenthal, who runs 712 Federal Supply and built this tool for his own bidding first.
 
 ## How it works

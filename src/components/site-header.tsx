@@ -19,8 +19,11 @@ export function SiteHeader() {
           <Link href="/#live" className="hidden underline-offset-4 hover:underline min-[901px]:inline">
             Live leads
           </Link>
-          <Link href="/#access" className={buttonVariants({ className: "text-lg" })}>
+          <Link href="/#access" className="hidden underline-offset-4 hover:underline min-[901px]:inline">
             Request access
+          </Link>
+          <Link href="/try" className={buttonVariants({ className: "text-lg" })}>
+            Try it free
           </Link>
         </nav>
       </div>

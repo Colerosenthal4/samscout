@@ -52,10 +52,10 @@ async function ScoutBody({ searchParams }: { searchParams: PageProps<"/scout">["
         {!owner && (
           <Notice>
             These leads are ranked for 712 Federal Supply.{" "}
-            <Link href="/#access" className="font-semibold text-foreground underline underline-offset-4">
-              Request access
+            <Link href="/try" className="font-semibold text-foreground underline underline-offset-4">
+              Try it with your business
             </Link>{" "}
-            to get leads for your business.
+            to see your own.
           </Notice>
         )}
         {owner && profile && (
