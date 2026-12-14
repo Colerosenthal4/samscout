@@ -2,6 +2,7 @@
 
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
+import { Pause, Play } from "lucide-react";
 
 // Phones and people who prefer reduced motion get a still photo and never download the video.
 const QUERY = "(min-width: 901px) and (prefers-reduced-motion: no-preference)";
@@ -22,8 +23,14 @@ export function VideoProvider({ children }: { children: React.ReactNode }) {
     <Ctx value={{ allowed, paused }}>
       {children}
       {allowed && (
-        <button type="button" className="tog" onClick={() => setPaused(!paused)}>
-          {paused ? "Play video" : "Pause video"}
+        <button
+          type="button"
+          className="tog"
+          onClick={() => setPaused(!paused)}
+          aria-label={paused ? "Play background video" : "Pause background video"}
+          title={paused ? "Play video" : "Pause video"}
+        >
+          {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
         </button>
       )}
     </Ctx>

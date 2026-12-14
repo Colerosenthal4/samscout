@@ -42,7 +42,7 @@
   .af .err{color:var(--red);font-size:16px;margin-top:4px;font-weight:600}
   .af .btn:disabled{opacity:.7;cursor:wait}.af .btn:focus-visible{outline-color:var(--ink)}
   .af .trap{position:absolute;left:-9999px}
-  .tog{position:fixed;right:14px;bottom:14px;z-index:30;font-weight:600;font-size:16px;background:#fff;color:var(--ink);border:2px solid var(--dark);border-radius:3px;padding:8px 13px;cursor:pointer}
+  .tog{position:fixed;right:14px;bottom:14px;z-index:30;display:grid;place-items:center;width:34px;height:34px;padding:0;background:rgba(255,255,255,.85);color:var(--ink);border:1px solid var(--dark);border-radius:50%;cursor:pointer;opacity:.75;transition:opacity .2s}.tog:hover,.tog:focus-visible{opacity:1}.tog svg{width:14px;height:14px;fill:currentColor}
   @media(max-width:900px){.wrap{padding:0 22px}.hero{padding:50px 0 70px}.hg,.prob,.ag,.tri,.who .wh,.endg{grid-template-columns:minmax(0,1fr)}.hg,.endg{gap:44px}section{padding:80px 0}.prob{gap:38px}.ag{min-height:0}.li{border:0}.de{padding:26px 22px}.de dl{grid-template-columns:110px 1fr}.tri{gap:34px}.tile{aspect-ratio:5/4}.tb a{grid-template-columns:62px 1fr;gap:0 12px}.tb .st{grid-row:span 3}.tb strong,.tb a>span:not(.st){grid-column:2}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 }
