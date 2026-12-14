@@ -8,16 +8,16 @@ quote request for the best ones.
 
 Built by Cole Rosenthal, who runs 712 Federal Supply and built this tool for his own bidding first.
 
-| Ranked leads | After reading the solicitation PDF |
+| Ranked leads | NO-GO after reading the solicitation PDF |
 |---|---|
-| ![Ranked feed of SAM.gov leads scored by Claude](docs/ranked-leads.png) | ![Container lead flipped to PASS after the agent read the PDF](docs/lead-pass.png) |
+| ![Ranked feed of SAM.gov leads scored by Claude](docs/ranked-leads.png) | ![Container lead marked NO-GO after the agent read the solicitation PDF](docs/lead-no-go.png) |
 
 ## How it works
 
 ```
 SAM.gov API ──nightly──▶ Supabase (notices) ──filter──▶ Claude scoring ──▶ ranked feed
                                                          │
-                                         top leads ──▶ agent: reads PDFs, bid/maybe/pass, quote draft
+                                         top leads ──▶ agent: reads PDFs, GO/NO-GO call, quote draft
 ```
 
 1. **Nightly ingest** (`/api/cron/ingest`, Vercel Cron): pulls newly posted solicitations (`o`) and combined
@@ -25,9 +25,9 @@ SAM.gov API ──nightly──▶ Supabase (notices) ──filter──▶ Clau
    the job caps itself at 4 calls and users only ever read our database copy.
 2. **Filter with code** (cheap): NAICS, set-aside, deadline, notice type.
 3. **Score with Claude**: fit score and a one-line reason for each match.
-4. **Agent for finalists**: reads the full description and the attached solicitation PDFs, makes a bid, maybe
-   or pass call with its reasons, and drafts the supplier quote request. A PASS sinks the lead in the ranking;
-   a BID raises it.
+4. **Agent for finalists**: reads the full description and the attached solicitation PDFs, makes a GO, MAYBE
+   or NO-GO call with its reasons, and drafts the supplier quote request. A NO-GO sinks the lead in the ranking;
+   a GO raises it.
 
 ## Demo mode
 
