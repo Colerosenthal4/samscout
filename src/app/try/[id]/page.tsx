@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ScoreRing } from "@/components/score-ring";
+import { RuledOutList } from "@/components/evidence";
 import { daysUntil, formatDate, shortAgency } from "@/lib/utils";
 
 export const metadata = { title: "Your SamScout leads" };
@@ -43,7 +44,7 @@ async function TrialBody({ params }: PageProps<"/try/[id]">) {
     );
   }
 
-  const { leads, candidates } = trial.results;
+  const { leads, candidates, ruledOut } = trial.results;
   const good = leads.filter((l) => l.score >= 40);
 
   return (
@@ -51,7 +52,7 @@ async function TrialBody({ params }: PageProps<"/try/[id]">) {
       <div className="space-y-3">
         <h1 className="text-5xl">Your leads</h1>
         <p className="text-muted">
-          Claude checked {candidates} open solicitations that matched your profile and ranked the best {leads.length}.
+          Claude checked {candidates} open solicitations that match your profile and that you may be able to win, and ranked the best {leads.length}.
           {good.length === 0 && " None look like a strong fit this week. New notices arrive every night."}
         </p>
         {leads.map((l) => {
@@ -66,6 +67,7 @@ async function TrialBody({ params }: PageProps<"/try/[id]">) {
                 </p>
                 <p className="mt-3 leading-relaxed text-muted">{l.reason}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  {l.eligibility_note && <Badge tone="warn">{l.eligibility_note}</Badge>}
                   {l.response_deadline && (
                     <Badge tone={days !== null && days <= 7 ? "warn" : "neutral"}>
                       <CalendarClock className="h-3 w-3" /> Due {formatDate(l.response_deadline)}
@@ -92,6 +94,7 @@ async function TrialBody({ params }: PageProps<"/try/[id]">) {
             </Card>
           );
         })}
+        {ruledOut && <RuledOutList count={ruledOut.count} notices={ruledOut.notices} />}
       </div>
 
       <aside className="space-y-4">

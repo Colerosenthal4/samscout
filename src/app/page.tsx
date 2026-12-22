@@ -216,7 +216,7 @@ async function LiveLeads() {
   let leads: RankedLead[] = [];
   try {
     const profile = dbConfigured() ? await latestProfile() : null;
-    if (profile) leads = rankedForVisitor(await rankedLeads(profile.id, 4));
+    if (profile) leads = rankedForVisitor(await rankedLeads(profile, 4));
   } catch (err) {
     console.error("Homepage leads failed:", err);
   }
