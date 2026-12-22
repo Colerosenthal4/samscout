@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft, Building2, CalendarClock, CheckCircle2, ExternalLink, FileText, Mail, MapPin, ShieldAlert, HelpCircle } from "lucide-react";
+import { ArrowLeft, Ban, Building2, CalendarClock, CheckCircle2, ExternalLink, FileText, Mail, MapPin, ShieldAlert, HelpCircle } from "lucide-react";
 import { getLead, latestProfile, PIPELINE_STATUSES } from "@/lib/scout";
 import { dbConfigured } from "@/lib/db";
 import { isOwner } from "@/lib/auth";
@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScoreRing } from "@/components/score-ring";
+import { EvidenceQuote } from "@/components/evidence";
 import { forVisitor } from "@/lib/visitor";
 import { formatDate, shortAgency } from "@/lib/utils";
 
@@ -42,14 +43,24 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
   if (!dbConfigured()) notFound();
   const profile = await latestProfile();
   if (!profile) notFound();
-  const [lead, owner] = await Promise.all([getLead(profile.id, noticeId), isOwner()]);
+  const [lead, owner] = await Promise.all([getLead(profile, noticeId), isOwner()]);
   if (!lead) notFound();
-  const { notice: n, score, brief } = owner ? lead : forVisitor(lead);
+  const { notice: n, score, brief, eligibility } = owner ? lead : forVisitor(lead);
+  const out = eligibility?.status === "out";
+  const before = brief?.score_before;
+  const lowered = score && before !== undefined && before > score.score;
 
   return (
     <article className="mt-6 space-y-6">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-start">
-        {score && <ScoreRing score={score.score} size={72} />}
+        {score && !out && (
+          <div className="w-fit shrink-0 text-center">
+            <ScoreRing score={score.score} size={72} />
+            {before !== undefined && before !== score.score && (
+              <p className="mt-1 text-sm text-muted tabular-nums">was {before}</p>
+            )}
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl text-balance sm:text-5xl">{n.title}</h1>
           <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
@@ -95,7 +106,33 @@ async function LeadBody({ params, searchParams }: PageProps<"/lead/[id]">) {
         <div className="rounded border border-warn/30 bg-warn/10 p-4 text-sm text-warn">{error}</div>
       )}
 
-      {score?.reason && !brief && (
+      {eligibility && eligibility.status !== "ok" && (
+        <div
+          className={`flex gap-2 rounded border p-4 text-sm ${out ? "border-bad/30 bg-bad/10 text-bad" : "border-warn/30 bg-warn/10 text-warn"}`}
+        >
+          {out ? <Ban className="mt-0.5 h-4 w-4 shrink-0" /> : <HelpCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+          <p>
+            <span className="font-semibold">{out ? "Not eligible, so not scored. " : "Check before you bid. "}</span>
+            {eligibility.reason}
+          </p>
+        </div>
+      )}
+
+      {brief?.evidence && brief.evidence.length > 0 && (
+        <Card className="space-y-4 p-5">
+          <H2>{lowered ? "What lowered the score" : "What to watch for"}</H2>
+          {brief.evidence.map((e, i) => (
+            <EvidenceQuote key={i} evidence={e} />
+          ))}
+        </Card>
+      )}
+      {brief?.evidence?.length === 0 && brief.bid_recommendation !== "bid" && (
+        <div className="rounded border border-warn/30 bg-warn/10 p-4 text-sm text-warn">
+          SamScout couldn&apos;t match this call to an exact sentence in the solicitation. Read it yourself before you rule it out.
+        </div>
+      )}
+
+      {score?.reason && !brief && !out && (
         <Card className="p-5 text-sm leading-relaxed text-muted">
           <span className="font-semibold text-foreground">Why it matched: </span>
           {score.reason}
@@ -164,6 +201,13 @@ function Brief({ brief }: { brief: LeadBrief }) {
           <p className="text-sm leading-relaxed text-muted">{brief.bid_reasoning}</p>
         </div>
       </Card>
+
+      {brief.incumbent && (
+        <Card className="space-y-3 p-5">
+          <H2>Current contract holder: {brief.incumbent.name}</H2>
+          <EvidenceQuote evidence={brief.incumbent.evidence} />
+        </Card>
+      )}
 
       {brief.line_items.length > 0 && (
         <Card className="p-5">

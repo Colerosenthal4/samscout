@@ -16,6 +16,8 @@ Live: https://scout.712federalsupply.com (also https://samscout-three.vercel.app
   (run by hand in the Supabase SQL editor; new projects need the `grant ... to service_role` lines at the bottom).
 - Claude via `@anthropic-ai/sdk` (`src/lib/ai.ts`): `claude-opus-5-5`, structured outputs with Zod, server-side
   refusal fallbacks. Override the model with `CLAUDE_MODEL`.
+- `src/lib/eligibility.ts` set-aside and place rules, run before scoring and again when leads are read (nothing stored) ·
+  `src/lib/quotes.ts` + `src/lib/pdf-text.ts` check that quoted sentences are really in the PDFs.
 - `src/lib/sam.ts` SAM.gov client · `src/lib/ingest.ts` nightly pull + scoring · `src/lib/scout.ts` profiles,
   scoring, briefs, pipeline status · `src/lib/auth.ts` owner cookie.
 - Pages: `/` landing · `/scout` ranked leads · `/lead/[id]` brief · `/try` + `/try/[id]` visitor "Try it" (`src/lib/trial.ts`) ·
@@ -39,6 +41,8 @@ Live: https://scout.712federalsupply.com (also https://samscout-three.vercel.app
 
 ## Status (Dec 11, 2026)
 Done: ingest, scoring, briefs with PDF reading, PASS/BID re-ranking, demo mode, redesign, 712 logo.
+Dec 22: eligibility check before scoring, exact PDF quotes next to lowered scores (from LinkedIn feedback).
+Incumbents only come from the solicitation text; a pre-score check would need an award-data source.
 Next: subtle animations (Motion: hero "2,000 → 40 → 4" funnel, scroll fade-ups, score rings filling, respect
 prefers-reduced-motion), write briefs
 for top leads, demo video, make repo public on launch day, one LinkedIn launch post (Mon Dec 14).

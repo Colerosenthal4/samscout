@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { buildProfile, scoreNotices, type NoticeForScoring, type NoticeScore, type SearchProfile } from "@/lib/ai";
-import { findCandidates } from "@/lib/scout";
+import { findCandidates, type RuledOut } from "@/lib/scout";
 import type { TrialCounts } from "@/lib/trial-rules";
 
 // "Try it": a visitor describes their business and gets a one-off ranking from the notices already in our DB.
@@ -11,6 +11,7 @@ import type { TrialCounts } from "@/lib/trial-rules";
 const CANDIDATES = 75;
 const BATCH_SIZE = 25;
 const KEEP = 15;
+const KEEP_RULED_OUT = 20;
 
 export type TrialLead = NoticeScore & {
   title: string;
@@ -18,6 +19,7 @@ export type TrialLead = NoticeScore & {
   set_aside: string | null;
   response_deadline: string | null;
   ui_link: string | null;
+  eligibility_note?: string;
 };
 
 export type Trial = {
@@ -25,7 +27,13 @@ export type Trial = {
   description: string;
   status: "running" | "done" | "failed";
   profile: SearchProfile | null;
-  results: { candidates: number; leads: TrialLead[]; error?: string } | null;
+  /** ruledOut is missing on tries made before the eligibility check existed. */
+  results: {
+    candidates: number;
+    leads: TrialLead[];
+    ruledOut?: { count: number; notices: RuledOut[] };
+    error?: string;
+  } | null;
   created_at: string;
 };
 
@@ -57,7 +65,7 @@ export async function runTrial(visitor: string, description: string): Promise<st
 
   try {
     const profile = await buildProfile(description);
-    const candidates = await findCandidates(profile, CANDIDATES);
+    const { candidates, ruledOut } = await findCandidates({ ...profile, description }, CANDIDATES);
     const byId = new Map(candidates.map((c) => [c.notice_id, c]));
 
     const batches: NoticeForScoring[][] = [];
@@ -81,13 +89,22 @@ export async function runTrial(visitor: string, description: string): Promise<st
         title: n.title,
         agency: n.agency,
         set_aside: n.set_aside,
+        eligibility_note: n.eligibility_note,
         response_deadline: n.response_deadline,
         ui_link: linkOf.get(s.notice_id) ?? null,
       };
     });
     await db()
       .from("trials")
-      .update({ status: "done", profile, results: { candidates: candidates.length, leads } })
+      .update({
+        status: "done",
+        profile,
+        results: {
+          candidates: candidates.length,
+          leads,
+          ruledOut: { count: ruledOut.length, notices: ruledOut.slice(0, KEEP_RULED_OUT) },
+        },
+      })
       .eq("id", id);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Something went wrong.";
